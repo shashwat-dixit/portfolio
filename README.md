@@ -614,7 +614,7 @@ Add them under **Settings → Secrets and variables → Actions**. Put `DEPLOY_U
 
 #### If GitLab CI already deployed this site
 
-Open the GitLab project → **Settings → CI/CD → Variables**. Copy `SSH_PRIVATE_KEY`, `DEPLOY_USER`, `DEPLOY_HOST`, and `SYNC_API_KEY` into GitHub. You can skip `SSH_KNOWN_HOSTS`.
+GitLab CI no longer runs: the GitLab project is now a mirror with CI turned off. Its old variables are still there. Open the GitLab project → **Settings → CI/CD → Variables**. Copy `SSH_PRIVATE_KEY`, `DEPLOY_USER`, `DEPLOY_HOST`, and `SYNC_API_KEY` into GitHub. You can skip `SSH_KNOWN_HOSTS`.
 
 #### If you do not have the PC you SSH from
 
@@ -670,6 +670,17 @@ grep SYNC_API_KEY ~/portfolio/.env
 The EC2 security group must allow inbound **TCP 22** from the internet (or at least from GitHub). If SSH is locked to your home IP only, GitHub Actions cannot connect.
 
 The clone on the box should already be at `~/portfolio` with Docker Compose and a working `.env`. Leave the GitHub `production` environment without required reviewers so deploys stay automatic.
+
+### Mirror to GitLab
+
+`.github/workflows/mirror-gitlab.yml` keeps `gitlab.com/shashwat-dixit/portfolio` an exact copy of this repo. GitHub is the canonical repo. CI and deploys run only on GitHub, and GitLab CI is turned off on the mirror, so `.gitlab-ci.yml` does not run there.
+
+- **When it runs:** on every push to any branch or tag, when a branch or tag is deleted, once a day at 02:17 UTC, and on demand from the Actions tab.
+- **What it pushes:** every branch and tag, with `--prune`. A branch deleted on GitHub is deleted on GitLab. Each run pushes every ref, so a push from a branch that does not have the workflow yet is caught by the next run.
+- **Auth:** a GitLab deploy key with write access ("GitHub Actions mirror (write)" on the GitLab project). Its private key is the `GITLAB_MIRROR_SSH_KEY` repo secret. The gitlab.com host keys are pinned in the workflow.
+- `main` on GitLab allows force pushes, so the mirror can always match GitHub.
+
+This repository mirror is separate from the blog content: the posts live in their own GitLab repo (`GITLAB_REPO`), which the backend syncs.
 
 ## TODO
 
@@ -747,4 +758,5 @@ The clone on the box should already be at `~/portfolio` with Docker Compose and 
 - [x] Caddy / Nginx reverse proxy config
 - [x] Option To Trigger Deploy and Trigger Gitlab Repo Pull (via POST /api/sync + GitHub Actions)
 - [x] Cron job for weekly sync (GitHub Actions schedule)
-- [x] CI/CD pipeline (GitHub Actions on `main`, GitLab CI retained as a mirror)
+- [x] CI/CD pipeline (GitHub Actions on `main`)
+- [x] Mirror every branch and tag to GitLab (`mirror-gitlab.yml`). GitLab CI is off on the mirror
