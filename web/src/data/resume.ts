@@ -453,12 +453,7 @@ export const DATA: ResumeData = {
         "Docker",
         "GitHub Actions",
       ],
-      links: [
-        {
-          type: "Source",
-          href: "https://github.com/shashwat-dixit/zort",
-        },
-      ],
+      links: [],
       image: "",
       video: "",
     },
@@ -479,7 +474,7 @@ export const DATA: ResumeData = {
       links: [
         {
           type: "Source",
-          href: "https://github.com/shashwat-dixit/zort",
+          href: "https://github.com/shashwat-dixit/code-compete",
         },
       ],
       image: "",

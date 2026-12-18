@@ -85,6 +85,8 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER || secrets.DEPLOY_USER }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST || secrets.DEPLOY_HOST }}
+          # Fixed key for Astro server islands, so pages opened before a deploy keep working after it.
+          ASTRO_KEY: ${{ secrets.ASTRO_KEY }}
         run: |
           set -euo pipefail
           : "${SSH_PRIVATE_KEY:?Set the SSH_PRIVATE_KEY repository secret}"
@@ -100,13 +102,19 @@ jobs:
             ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
           fi
           chmod 644 ~/.ssh/known_hosts
-          ssh -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" bash -s << 'EOF'
+          # The key goes over stdin, never on a command line. Compose passes it to the frontend build.
+          # Export it only when the secret is set: an empty shell value would override ASTRO_KEY in the
+          # server's .env (Compose gives the shell priority over .env).
+          {
+            if [ -n "${ASTRO_KEY:-}" ]; then printf 'export ASTRO_KEY=%q\n' "$ASTRO_KEY"; fi
+            cat << 'EOF'
           set -euo pipefail
           cd ~/portfolio
           git remote set-url origin https://github.com/shashwat-dixit/portfolio.git
           git pull origin main
           bash scripts/compose-up-production.sh
           EOF
+          } | ssh -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" bash -s
       - name: Verify API health
         run: |
           set -euo pipefail
