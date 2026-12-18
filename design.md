@@ -64,7 +64,7 @@ All colours are OKLCH tokens in `tokens.css`. There are two palettes. Nothing el
 2. Hero: "Hi, I'm Shashwat.", one lead paragraph, keys Email me and Blogs.
 3. About grid: Interview Kickstart (dark, 8 columns, top 5 shipped items, link to the full list) + photo (4 columns, hidden up to 640px); Bengaluru, NMIT and IEEE stacked in 4 columns beside Instahyre (8 columns, 4 shipped items). Up to 960px: photo + Bengaluru, Instahyre, NMIT + IEEE. The next 5 IK items are in Where I've worked, so the two lists do not repeat.
 4. Statement: "I care about systems that scale and developer experience that doesn't suck."
-5. Four numbers I moved: 80%, 30%, 95%, ~30%, each linked to its post where one exists.
+5. Four numbers I moved, all from Interview Kickstart: 97%, 19k, ~4s, 7ms. Each box says where the number was measured, and links to its post where one exists.
 6. Where I've worked: all shipped points visible, no toggles.
 7. Projects.
 8. Latest posts from the backend: up to six posts from a server island, with All posts beside the heading. The heading does not name a count.
