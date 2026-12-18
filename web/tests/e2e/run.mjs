@@ -1,15 +1,17 @@
-// Runs the e2e suite: mock API, build, preview, then home.mjs, blog.mjs and post.mjs (when it exists).
-// Run from web/: node tests/e2e/run.mjs [--no-build]
+// Run from web/: node tests/e2e/run.mjs [--no-build] [--only=home|blog|post|analytics]
+// The home and blog suites use dist. Analytics uses dist-analytics with a fake PostHog key.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.resolve(here, '../..');
 const noBuild = process.argv.includes('--no-build');
 const MOCK = `http://localhost:${process.env.MOCK_PORT || 8080}`;
-const SITE = 'http://localhost:4321/';
+const PORT = process.env.E2E_PORT || '4321';
+const PORT_PH = process.env.E2E_PH_PORT || '4322';
+const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
+const PH_ENV = { PUBLIC_POSTHOG_KEY: 'phc_e2e_fake', PUBLIC_POSTHOG_HOSTS: 'localhost' };
 const children = [];
 const run = (cmd, args, opts = {}) => {
   const c = spawn(cmd, args, { cwd: webDir, stdio: 'inherit', ...opts });
@@ -32,22 +34,34 @@ process.on('SIGTERM', () => { killAll(); process.exit(143); });
 let code = 1;
 try {
   run('node', [path.join(here, 'mock-api.mjs')]);
-  if (!noBuild) {
-    const b = run('./node_modules/.bin/astro', ['build'], { env: { ...process.env, PUBLIC_API_URL: MOCK } });
-    const bc = await exited(b);
-    if (bc !== 0) throw new Error(`astro build failed (${bc})`);
+  const builds = [
+    { suites: ['home', 'blog', 'post'], outDir: 'dist', port: PORT, env: { PUBLIC_POSTHOG_KEY: 'off' } },
+    { suites: ['analytics'], outDir: 'dist-analytics', port: PORT_PH, env: PH_ENV },
+  ].map((b) => ({ ...b, suites: b.suites.filter((suite) => !only || suite === only) }))
+    .filter((b) => b.suites.length);
+  if (!builds.length) throw new Error(`Unknown e2e suite: ${only}`);
+  for (const b of builds) {
+    if (noBuild) continue;
+    const c = run('./node_modules/.bin/astro', ['build', '--outDir', b.outDir], { env: { ...process.env, PUBLIC_API_URL: MOCK, ...b.env } });
+    const bc = await exited(c);
+    if (bc !== 0) throw new Error(`astro build (${b.outDir}) failed (${bc})`);
   }
   // the server island reads the API at request time, so preview needs the same URL
-  run('./node_modules/.bin/astro', ['preview', '--port', '4321'], { env: { ...process.env, PUBLIC_API_URL: MOCK } });
-  await Promise.all([waitFor(`${MOCK}/api/tags`), waitFor(SITE)]);
-  // every suite runs, even after one fails; the exit code is non-zero if any failed
+  for (const build of builds) {
+    run('./node_modules/.bin/astro', ['preview', '--port', build.port, '--outDir', build.outDir], {
+      env: { ...process.env, PUBLIC_API_URL: MOCK, ...build.env },
+    });
+  }
+  await Promise.all([waitFor(`${MOCK}/api/tags`), ...builds.map((b) => waitFor(`http://localhost:${b.port}/`))]);
   code = 0;
-  for (const suite of ['home.mjs', 'blog.mjs', 'post.mjs']) {
-    if (!existsSync(path.join(here, suite))) continue;
-    console.log(`\n=== ${suite} ===`);
-    const t = run('node', [path.join(here, suite)], { env: { ...process.env, BASE_URL: SITE, MOCK_URL: MOCK } });
-    const c = await exited(t);
-    if (c !== 0) { console.error(`${suite} failed (${c})`); code = 1; }
+  for (const build of builds) {
+    for (const suite of build.suites) {
+      console.log(`\n=== ${suite} ===`);
+      const test = run('node', [path.join(here, `${suite}.mjs`)], {
+        env: { ...process.env, BASE_URL: `http://localhost:${build.port}/`, MOCK_URL: MOCK },
+      });
+      code = Math.max(code, await exited(test));
+    }
   }
 } catch (e) {
   console.error(String(e.message || e));

@@ -55,6 +55,7 @@ All colours are OKLCH tokens in `tokens.css`. There are two palettes. Nothing el
 - **Standalone link**: one continuous 2px accent bar under the text and the arrow (a background on an inner span). Hover makes the bar 4px. Nothing moves.
 - **Numbered list** (`.shipped`): two-digit counters in the figure colour, hairline separators.
 - **Logos**: one inline SVG sprite, single colour (`currentColor`). Simple Icons where they exist; drawn glyphs for SQL, RAG, Langfuse, Pinecone, mem0, Affirm.
+- **Cookie banner**: a paper card with a 2px rule border, an 18px radius and the theme key's edge shadow. Small text, then two small outline keys, "Allow" and "No thanks". Neither key is filled, because the hero already has the one filled key. Above 640px it sits bottom right on the content edge, clear of the hero keys and of the floating theme key in the margin. Up to 640px it spans the width at the bottom and appears only after the hero keys scroll away. It shows only on a first visit and when PostHog has loaded. A "Cookie choice" text link in the footer opens it again.
 - **Tap targets**: every standalone link and key is at least 44px tall.
 
 ## Page structure (home)
@@ -81,7 +82,7 @@ All colours are OKLCH tokens in `tokens.css`. There are two palettes. Nothing el
 
 - No page-load animations. Motion is for feedback only: keys, the nav marker, the fold, the theme circle.
 - `prefers-reduced-motion`: all transitions go to 0.01ms and the theme changes at once.
-- Without JavaScript: the nav stays open, the floating keys and the toggles are hidden, and everything else works.
+- Without JavaScript: the nav stays open, the floating keys, the toggles, the cookie banner and its footer link are hidden, and everything else works.
 - Contrast passes AA in both palettes. Focus rings are 3px in `--color-focus`. Hidden controls are `inert`.
 
 ## Blog pages

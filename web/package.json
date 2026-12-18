@@ -43,6 +43,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "playwright": "1.58.2",
+    "posthog-js": "1.458.9",
     "typescript": "^6.0.3"
   }
 }

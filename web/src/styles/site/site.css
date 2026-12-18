@@ -457,3 +457,31 @@ a.lead__more:hover { background: none; color: inherit; }
 @media (max-width: 40rem) {
   .notfound { padding-top: var(--space-2xl); }
 }
+
+/* ---------- cookie consent (PostHog): a small card, bottom right on the content edge ----------
+   Right, because the hero keys sit bottom left; on the content edge, so the floating theme key in the margin stays clear.
+   Phones: full width, shown only after the hero keys scroll away (consent.ts). */
+.consent {
+  --outside: max(var(--gutter), (100vw - var(--container)) / 2 + var(--gutter));
+  position: fixed; right: var(--outside); bottom: var(--space-md); z-index: var(--z-toast);
+  width: max-content; max-width: min(20rem, calc(100vw - 2 * var(--outside)));
+  display: grid; gap: var(--space-sm); padding: var(--space-md);
+  border: var(--rule-bar) solid var(--color-rule); border-radius: var(--radius-box);
+  background: var(--color-paper); color: var(--color-ink);
+  box-shadow: 0 3px 0 0 var(--color-rule), 0 16px 32px -16px var(--color-shadow);
+}
+.consent[hidden] { display: none; }
+.consent__text { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+.consent__keys { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.consent-link {
+  justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--color-on-band-muted); font: inherit; font-size: var(--text-sm);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.consent-link[hidden] { display: none; }
+.consent-link:hover { color: var(--color-on-band); }
+.consent-link:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+@media (max-width: 40rem) {
+  .consent { left: var(--space-xs); right: var(--space-xs); bottom: var(--space-xs); width: auto; max-width: none; }
+  .consent__keys .btn { flex: 1 1 0; }
+}

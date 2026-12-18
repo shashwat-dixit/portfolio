@@ -3,7 +3,43 @@
 }
 
 shashwatdixit.com {
-	reverse_proxy frontend:4321
+	# PostHog, proxied through this domain so ad blockers do not drop events.
+	# Subpath routing from PostHog's Caddy guide (US region). Keep the path unusual: blockers match /ingest, /posthog.
+	handle_path /sd-relay/static* {
+		rewrite * /static{path}
+		reverse_proxy https://us-assets.i.posthog.com:443 {
+			header_up Host us-assets.i.posthog.com
+			header_up -Cookie
+			header_up -Authorization
+			header_down -Access-Control-Allow-Origin
+		}
+	}
+	handle_path /sd-relay/array* {
+		rewrite * /array{path}
+		reverse_proxy https://us-assets.i.posthog.com:443 {
+			header_up Host us-assets.i.posthog.com
+			header_up -Cookie
+			header_up -Authorization
+			header_down -Access-Control-Allow-Origin
+		}
+	}
+	handle_path /sd-relay* {
+		# Forward PostHog keys (Bearer phc_, phs_, phx_), which the SDK needs. Strip any other credentials.
+		@non_bearer {
+			not header Authorization "Bearer phc_*"
+			not header Authorization "Bearer phs_*"
+			not header Authorization "Bearer phx_*"
+		}
+		request_header @non_bearer -Authorization
+		reverse_proxy https://us.i.posthog.com:443 {
+			header_up Host us.i.posthog.com
+			header_up -Cookie
+			header_down -Access-Control-Allow-Origin
+		}
+	}
+	handle {
+		reverse_proxy frontend:4321
+	}
 }
 
 api.shashwatdixit.com {

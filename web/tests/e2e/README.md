@@ -1,20 +1,23 @@
-# E2E suites: home, blog list
+# End-to-end tests
 
-Playwright checks against a built site and a mock blog API: the home page and the 404 page (`home.mjs`), the blog index and tag pages (`blog.mjs`), and the post page (`post.mjs`, when it exists).
+Playwright runs against a built site and a mock blog API. The suites cover the home and 404 pages, the blog list and tag pages, individual posts, and analytics consent.
 
 ## Run
 
 From `web/`:
 
 ```sh
-node tests/e2e/run.mjs              # start mock API, build, preview, run the checks
-node tests/e2e/run.mjs --no-build   # reuse the existing build (the build must have used PUBLIC_API_URL=http://localhost:8080)
+node tests/e2e/run.mjs                   # start mock API, build twice, preview both, run all suites
+node tests/e2e/run.mjs --no-build        # reuse dist and dist-analytics (built with PUBLIC_API_URL=http://localhost:8080)
+node tests/e2e/run.mjs --only=analytics  # run one of: home, blog, post, analytics
 ```
 
-`run.mjs` starts `mock-api.mjs` on :8080, builds with `PUBLIC_API_URL=http://localhost:8080`,
-starts `astro preview --port 4321`, runs `home.mjs`, then `blog.mjs`, then `post.mjs` if that file exists, kills all children and exits.
-Every suite runs even after one fails. The exit code is 1 if any suite found an issue; each suite's last output line is `NO ISSUES` when all is well.
-If :8080 is taken, run with `MOCK_PORT=<free port>`: the build and the suites follow it.
+`run.mjs` starts `mock-api.mjs` on :8080 and makes two builds with `PUBLIC_API_URL=http://localhost:8080`:
+- `dist` with `PUBLIC_POSTHOG_KEY=off`, previewed on :4321, for `home.mjs`, `blog.mjs`, and `post.mjs`.
+- `dist-analytics` with a fake key and `PUBLIC_POSTHOG_HOSTS=localhost`, previewed on :4322, for `analytics.mjs`.
+
+It runs the suites, kills all children and exits with the highest exit code.
+Exit code 1 means at least one issue; the last output line is `NO ISSUES` when all is well.
 
 Needs the `playwright` package and its browsers (`npx playwright install chromium webkit`).
 
@@ -26,6 +29,7 @@ Needs the `playwright` package and its browsers (`npx playwright install chromiu
 | `MOCK_URL` | `http://localhost:$MOCK_PORT` | Mock API, for the suites to switch its modes. |
 | `FEATURES_ONLY` | unset | `blog.mjs` only: skip the layout audit and run the behaviour checks. |
 | `MOCK_PORT` | `8080` | Mock API port. |
+| `E2E_PORT`, `E2E_PH_PORT` | `4321`, `4322` | Preview ports for the two builds. Change them when another preview is running. |
 | `SHOT_DIR` | unset | Save full-page screenshots (390 and 1440 wide) here. |
 
 Run the pieces by hand: `node tests/e2e/mock-api.mjs`, then `BASE_URL=... node tests/e2e/home.mjs` (or `blog.mjs`).
@@ -75,6 +79,21 @@ Example: `{"delayMs":5000,"down":false,"empty":false,"failPagesFrom":0,"failList
   tag pages (active pill, title, `data-tag`, another pill and All navigate, "CI/CD", empty tag, scroll sends `tag=go`).
 
 Scrolls use `behavior: 'instant'`; smooth CSS scrolling would race the checks.
+
+## PostHog (`analytics.mjs`)
+
+`posthog-route.mjs` stands in for the Caddy `/sd-relay` proxy: it serves the SDK files from the `posthog-js`
+dev dependency, answers every other `/sd-relay` request with 200, and records event names. It also makes the
+test browser pass PostHog's bot filter (user agent, `navigator.webdriver`, `navigator.userAgentData`).
+
+- Banner layout at all 17 sizes in Chromium (390, 768 and 1440 in WebKit), both themes: inside the viewport, not over
+  the hero keys or the floating theme key, keys at least 44px. On phones it stays hidden until the hero keys scroll away.
+- No answer: cookieless `$pageview`, no `ph_` cookie, nothing in `localStorage` or `sessionStorage`.
+- Allow: `$opt_in`, a `ph_` cookie, the banner stays gone after a reload.
+- No thanks: no cookie, cookieless events go on, the footer link reopens the banner and moves focus to it.
+- `?notrack=1`: no `/sd-relay` requests and no banner; `?notrack=0` brings PostHog back.
+- Blocked SDK: no banner, no footer link, no page error.
+- The theme key sends `theme_changed`.
 
 ## CI
 
