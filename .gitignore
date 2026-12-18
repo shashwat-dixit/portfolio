@@ -32,3 +32,5 @@ pnpm-debug.log*
 #pnpn
 .pnpm-store/
 Resume.pdf
+# Hallmark design-tool logs and screenshots
+.hallmark/

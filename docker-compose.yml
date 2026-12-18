@@ -52,6 +52,7 @@ services:
         PUBLIC_API_URL: https://api.shashwatdixit.com
         PUBLIC_POSTHOG_KEY: ${PUBLIC_POSTHOG_KEY:-}
         PUBLIC_POSTHOG_HOST: ${PUBLIC_POSTHOG_HOST:-https://us.i.posthog.com}
+        ASTRO_KEY: ${ASTRO_KEY:-}
     restart: unless-stopped
     environment:
       HOST: "0.0.0.0"

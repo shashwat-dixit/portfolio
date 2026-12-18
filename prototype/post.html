@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample: Idempotency keys for payment webhooks | Shashwat Dixit</title>
+  <meta name="description" content="How I made a webhook handler safe to run twice, with one unique constraint and one status column.">
+  <link rel="canonical" href="https://shashwatdixit.com/blog/sample-payment-webhook-idempotency">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="blog.css">
+  <script>document.documentElement.classList.add("js"); try { const t = localStorage.getItem("theme"); if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) { document.documentElement.dataset.palette = "night"; document.documentElement.classList.add("dark"); } } catch (e) {}</script>
+  <script>if (new URLSearchParams(location.search).has("slug")) document.documentElement.classList.add("post-pending");</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="4.2"/><path stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 11 12 3.8l8.5 7.2M5.8 9.6V20h12.4V9.6M10 20v-5.5h4V20"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="container topbar__row">
+    <nav class="navpill" aria-label="Main">
+      <span class="navpill__ink" aria-hidden="true"></span>
+      <a class="navpill__home" href="index.html" aria-label="Home"><svg class="navpill__icon" aria-hidden="true"><use href="#i-home"/></svg><span class="navpill__text">Home</span></a>
+      <a href="index.html#work">Work</a>
+      <a href="index.html#projects">Projects</a>
+      <a href="blog.html" aria-current="page">Blog</a>
+      <button type="button" class="mode mode--nav" aria-label="Switch to dark theme">
+      <svg class="mode__icon mode__sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      <svg class="mode__icon mode__moon" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div class="barmode" hidden>
+    <button type="button" class="mode mode--bar" aria-label="Switch to dark theme">
+      <svg class="mode__icon mode__sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      <svg class="mode__icon mode__moon" aria-hidden="true"><use href="#i-moon"/></svg>
+    </button>
+  </div>
+  <div class="totop" hidden>
+    <button type="button" class="btn btn--ink totop__btn" aria-label="Back to top">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<main id="main">
+  <article class="post" data-slug="sample-payment-webhook-idempotency">
+    <div class="container">
+      <header class="post__head">
+        <a class="post__back" href="blog.html"><span>All posts</span></a>
+        <p class="post__meta">
+          <time class="num" id="post-date" datetime="2025-06-11" data-fmt="full">11 Jun 2025</time>
+          <span aria-hidden="true">·</span>
+          <span class="num" id="post-min">8 min read</span>
+        </p>
+        <h1 class="post__title">Sample: Idempotency keys for payment webhooks</h1>
+        <p class="lead post__lead">How I made a webhook handler safe to run twice, with one unique constraint and one status column.</p>
+        <div class="topics topics--head">
+          <p class="topics__label" id="topics-head-label">Topics</p>
+          <ul class="tags tags--head" id="tags-head" role="list" aria-labelledby="topics-head-label">
+            <li><a class="tag" href="blog.html?tag=payments">payments</a></li>
+            <li><a class="tag" href="blog.html?tag=system%20design">system design</a></li>
+          </ul>
+        </div>
+
+        <div class="share" id="share" role="group" aria-label="Share this post">
+          <button type="button" class="btn btn--sm" id="share-native" hidden>Share</button>
+          <button type="button" class="btn btn--sm" id="share-copy" hidden>Copy link</button>
+          <a class="btn btn--sm" id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fshashwatdixit.com%2Fblog%2Fsample-payment-webhook-idempotency&amp;text=Sample%3A%20Idempotency%20keys%20for%20payment%20webhooks" target="_blank" rel="noopener noreferrer"><svg class="logo" aria-hidden="true"><use href="#i-x"/></svg>Share on X<span class="visually-hidden"> (opens in a new tab)</span></a>
+          <a class="btn btn--sm" id="share-li" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fshashwatdixit.com%2Fblog%2Fsample-payment-webhook-idempotency" target="_blank" rel="noopener noreferrer"><svg class="logo" aria-hidden="true"><use href="#i-linkedin"/></svg>Share on LinkedIn<span class="visually-hidden"> (opens in a new tab)</span></a>
+          <div class="share__field" id="share-field" hidden>
+            <label for="share-url">Copy this link</label>
+            <input id="share-url" type="text" readonly>
+          </div>
+          <span class="visually-hidden" id="share-live" role="status"></span>
+        </div>
+      </header>
+
+      <section class="post__body" aria-label="Article">
+      <div class="post__layout">
+        <div class="post__side">
+        <div class="topics topics--side">
+          <p class="topics__label" id="topics-side-label">Topics</p>
+          <ul class="tags tags--side" id="tags-side" role="list" aria-labelledby="topics-side-label">
+            <li><a class="tag" href="blog.html?tag=payments">payments</a></li>
+            <li><a class="tag" href="blog.html?tag=system%20design">system design</a></li>
+          </ul>
+        </div>
+        <details class="toc" id="toc" open>
+          <summary>On this page</summary>
+          <ol class="toc__list" role="list">
+            <li><a class="toc__link" href="#the-problem">The problem</a></li>
+            <li><a class="toc__link" href="#why-a-check-is-not-enough">Why a check is not enough</a>
+              <ol role="list">
+                <li><a class="toc__link toc__link--sub" href="#the-race">The race</a></li>
+                <li><a class="toc__link toc__link--sub" href="#the-fix">The fix</a></li>
+              </ol>
+            </li>
+            <li><a class="toc__link" href="#the-flow">The flow</a></li>
+            <li><a class="toc__link" href="#states">What each state means</a></li>
+            <li><a class="toc__link" href="#what-i-would-change">What I would change</a></li>
+          </ol>
+        </details>
+        </div>
+
+        <div class="prose" id="prose">
+          <h2 id="the-problem">The problem</h2>
+          <p>Payment providers send the same webhook more than once. They retry on a timeout, on a <code>5xx</code> and, sometimes, for no reason you can see. A handler that is not safe to run twice will mark an order paid twice, send two receipts, or grant a seat two times.</p>
+          <p>This sample post shows the pattern I use. It has one table, one unique constraint and one rule for the handler: write first, act second.</p>
+
+          <h2 id="why-a-check-is-not-enough">Why a check is not enough</h2>
+          <p>The first version looked up the event and skipped it when it found one. Two workers can run that lookup at the same moment. Both find nothing, and both go on. The check and the write must be one atomic step.</p>
+
+          <h3 id="the-race">The race</h3>
+          <ul>
+            <li>Worker A reads <code>webhook_events</code> and finds no row for <code>evt_1042</code>.</li>
+            <li>Worker B does the same read at the same time.</li>
+            <li>Both workers apply the payment, and the customer is charged a fee twice.</li>
+          </ul>
+
+          <h3 id="the-fix">The fix</h3>
+          <p>Let the database decide. Insert the event id into a table with a unique key. The insert that wins processes the event. The insert that loses stops.</p>
+<pre tabindex="0" class="chroma" aria-label="SQL: the events table"><code><span class="line"><span class="cl"><span class="k">CREATE</span> <span class="k">TABLE</span> <span class="n">webhook_events</span> <span class="p">(</span>
+</span></span><span class="line"><span class="cl">    <span class="n">event_id</span>    <span class="kt">text</span>        <span class="k">PRIMARY</span> <span class="k">KEY</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="n">provider</span>    <span class="kt">text</span>        <span class="k">NOT</span> <span class="k">NULL</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="n">status</span>      <span class="kt">text</span>        <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">DEFAULT</span> <span class="s1">'received'</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="n">received_at</span> <span class="kt">timestamptz</span> <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">DEFAULT</span> <span class="nb">now</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl"><span class="p">);</span></span></span></code></pre>
+          <p>The handler writes first and acts second. <code>RowsAffected</code> tells it which case it is in.</p>
+<pre tabindex="0" class="chroma" aria-label="Go: the webhook handler"><code><span class="line"><span class="cl"><span class="kd">func</span> <span class="p">(</span><span class="n">h</span> <span class="o">*</span><span class="n">Handler</span><span class="p">)</span> <span class="nf">Handle</span><span class="p">(</span><span class="n">ctx</span> <span class="n">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="n">ev</span> <span class="n">Event</span><span class="p">)</span> <span class="kt">error</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">	<span class="n">tag</span><span class="p">,</span> <span class="n">err</span> <span class="o">:=</span> <span class="n">h</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nf">Exec</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">		<span class="s">`INSERT INTO webhook_events (event_id, provider)</span>
+</span></span><span class="line"><span class="cl"><span class="s">		 VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING`</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">		<span class="n">ev</span><span class="p">.</span><span class="nx">ID</span><span class="p">,</span> <span class="n">ev</span><span class="p">.</span><span class="nx">Provider</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="k">if</span> <span class="n">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">		<span class="k">return</span> <span class="n">err</span>
+</span></span><span class="line"><span class="cl">	<span class="p">}</span>
+</span></span><span class="line"><span class="cl">	<span class="k">if</span> <span class="n">tag</span><span class="p">.</span><span class="nf">RowsAffected</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">		<span class="k">return</span> <span class="kc">nil</span> <span class="c1">// seen before: answer 200 so the provider stops retrying, and do nothing else</span>
+</span></span><span class="line"><span class="cl">	<span class="p">}</span>
+</span></span><span class="line"><span class="cl">	<span class="k">return</span> <span class="n">h</span><span class="p">.</span><span class="nf">apply</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">ev</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre>
+
+          <h2 id="the-flow">The flow</h2>
+          <ol>
+            <li>Verify the signature on the raw body. Reject the request on a mismatch.</li>
+            <li>Insert the event id. On a conflict, return <code>200</code> and stop.</li>
+            <li>Apply the change and set the status to <code>processed</code> in one transaction.</li>
+            <li>Return <code>200</code>. The provider stops retrying.</li>
+          </ol>
+
+          <h2 id="states">What each state means</h2>
+          <p>The status column has three values. A repeat event reads the status and picks one of three actions.</p>
+          <div class="tablewrap" tabindex="0" role="region" aria-label="Webhook states (scrolls sideways on small screens)">
+            <table>
+              <thead>
+                <tr><th scope="col">State</th><th scope="col">Meaning</th><th scope="col">On a repeat event</th><th scope="col" class="num">Share of events</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>received</code></th><td>The row exists, the work is not done.</td><td>Resume the work.</td><td class="num">0.4%</td></tr>
+                <tr><th scope="row"><code>processed</code></th><td>The work is done and committed.</td><td>Skip it.</td><td class="num">99.5%</td></tr>
+                <tr><th scope="row"><code>failed</code></th><td>The work raised an error.</td><td>Alert a person, then replay by hand.</td><td class="num">0.1%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <blockquote>
+            <p>Answer fast, work safely, and never trust a provider to send an event only once.</p>
+          </blockquote>
+
+          <figure>
+            <img src="assets/avatar.jpg" alt="A placeholder picture used to show how images look in a post" width="400" height="400" loading="lazy">
+            <figcaption>Figure 1. A placeholder picture. Real posts bring their own images.</figcaption>
+          </figure>
+
+          <h2 id="what-i-would-change">What I would change</h2>
+          <ul>
+            <li>Move the <code>status</code> column into a small state machine, so that an illegal jump fails in the database.</li>
+            <li>Add a job that deletes <code>processed</code> rows older than 30 days.</li>
+            <li>Log the <code>event_id</code> on every line, so that one search shows the whole story.</li>
+          </ul>
+          <p>None of this needs a queue or a lock service. One unique key does the hard part.</p>
+        </div>
+      </div>
+      </section>
+
+      <nav aria-label="Previous and next posts">
+        <ul class="cells adjacent" id="adjacent" role="list">
+          <li class="cell"><a class="adj" href="post.html?slug=sample-connection-pooling-in-go">
+            <span class="adj__dir">Previous post · <time class="num" datetime="2025-05-20" data-fmt="my">May 2025</time></span>
+            <span class="adj__title">Sample: Connection pooling in Go without surprises</span>
+          </a></li>
+          <li class="cell"><a class="adj" href="post.html?slug=django-monolith-decomposition">
+            <span class="adj__dir">Next post · <time class="num" datetime="2025-07-02" data-fmt="my">Jul 2025</time></span>
+            <span class="adj__title">Decomposing A Django Monolith</span>
+          </a></li>
+        </ul>
+      </nav>
+    </div>
+  </article>
+</main>
+
+<div class="devbar"><p>Prototype: every post shows this sample body.</p></div>
+
+<footer class="close" id="contact">
+  <div class="container close__grid">
+    <div class="close__say">
+      <h2 class="close__line">Have something in mind?</h2>
+      <p class="close__sub">Shoot me an email, connect on LinkedIn, or book a quick call.</p>
+    </div>
+    <div class="close__do">
+      <div class="close__actions">
+        <a class="btn btn--paper" href="mailto:shashwatmain@gmail.com">Email me</a>
+        <a class="btn btn--ghost" href="https://cal.com/shashwatdixit/meeting">Book a call</a>
+      </div>
+      <ul class="social" role="list">
+        <li><a href="https://github.com/shashwat-dixit"><svg class="logo" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a></li>
+        <li><a href="https://linkedin.com/in/dixitshashwat"><svg class="logo" aria-hidden="true"><use href="#i-linkedin"/></svg>LinkedIn</a></li>
+        <li><a href="https://x.com/shashwatmain"><svg class="logo" aria-hidden="true"><use href="#i-x"/></svg>X</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="mode mode--float" aria-label="Switch to dark theme">
+  <svg class="mode__icon mode__sun" aria-hidden="true"><use href="#i-sun"/></svg>
+  <svg class="mode__icon mode__moon" aria-hidden="true"><use href="#i-moon"/></svg>
+</button>
+<script src="site.js"></script>
+<script src="blog.js"></script>
+</body>
+</html>

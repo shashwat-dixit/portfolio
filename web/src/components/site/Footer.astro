@@ -1,0 +1,35 @@
+---
+import { DATA } from "@/data/resume";
+
+const { footer, contact } = DATA;
+const { GitHub, LinkedIn, Twitter } = contact.social;
+const social = [
+  { icon: "github", name: GitHub.name, url: GitHub.url },
+  { icon: "linkedin", name: LinkedIn.name, url: LinkedIn.url },
+  { icon: "x", name: Twitter.name, url: Twitter.url },
+];
+---
+
+<footer class="close" id="contact">
+  <div class="container close__grid">
+    <div class="close__say">
+      <h2 class="close__line">{footer.heading}</h2>
+      <p class="close__sub">{footer.line}</p>
+    </div>
+    <div class="close__do">
+      <div class="close__actions">
+        <a class="btn btn--paper" href={`mailto:${contact.email}`}>Email me</a>
+        <a class="btn btn--ghost" href={footer.callHref}>{footer.callLabel}</a>
+      </div>
+      <ul class="social" role="list">
+        {
+          social.map((s) => (
+            <li>
+              <a href={s.url}><svg class="logo" aria-hidden="true"><use href={`#i-${s.icon}`} /></svg>{s.name}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</footer>

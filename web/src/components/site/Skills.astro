@@ -1,0 +1,25 @@
+---
+import { DATA } from "@/data/resume";
+---
+
+<section class="stack" id="skills">
+  <div class="container">
+    <div class="headblock">
+      <h2>What I work with</h2>
+    </div>
+    <ul class="stackgrid" role="list">
+      {
+        DATA.skillGroups.map((group) => (
+          <li class="stackcell">
+            <h3>{group.name}</h3>
+            <ul role="list">
+              {group.items.map((item) => (
+                <li><svg class="logo" aria-hidden="true"><use href={`#i-${item.icon}`} /></svg>{item.name}</li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
