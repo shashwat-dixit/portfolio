@@ -52,18 +52,17 @@
   <div class="container">
     <div class="blog-head">
       <h1>Blog</h1>
-      <p class="lead">Notes from the backend: what I shipped, what broke and what I would change.</p>
-    </div>
-
-    <div class="blog-tools" id="tools">
       <div class="search">
         <label class="visually-hidden" for="q">Search posts by title, description or tag</label>
         <input class="search__input" id="q" type="search" placeholder="Search posts" autocomplete="off" enterkeyhint="search">
       </div>
+    </div>
+
+    <div class="blog-tools" id="tools">
       <ul class="pills" id="pills" role="list" aria-label="Filter by tag"></ul>
     </div>
 
-    <p class="blog-status" id="status" role="status"></p>
+    <p class="visually-hidden" id="status" role="status"></p>
     <div id="notice" class="notice" hidden></div>
 
     <ol class="index" id="list" role="list">

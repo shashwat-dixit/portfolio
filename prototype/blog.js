@@ -232,8 +232,38 @@
   const initPost = () => {
     const article = $('.post');
     if (!article) return;
-    const slug = article.dataset.slug;
     const prose = $('#prose');
+
+    /* the post comes from ?slug= (in the port the server renders it). Only the title, date, tags and
+       the previous and next boxes change here; the body is the one shared sample body. A missing or
+       unknown slug keeps the post that is in the HTML. */
+    const wanted = params.get('slug');
+    let at = POSTS.findIndex((p) => p.slug === wanted);
+    if (at < 0) at = POSTS.findIndex((p) => p.slug === article.dataset.slug);
+    const post = POSTS[at];
+    const slug = post.slug;
+    const older = POSTS[at + 1], newer = POSTS[at - 1]; // previous = older, next = newer; the ends have one side only
+    const tagsHtml = post.tags.map((t) => `<li><a class="tag" href="blog.html?tag=${encodeURIComponent(t)}">${esc(t)}</a></li>`).join('');
+    const adjHtml = (p, dir) => p
+      ? `<li class="cell"><a class="adj" href="post.html?slug=${encodeURIComponent(p.slug)}">` +
+        `<span class="adj__dir">${dir} post · <time class="num" datetime="${p.date.slice(0, 10)}">${fmtDate(p.date)}</time></span>` +
+        `<span class="adj__title">${esc(p.title)}</span></a></li>`
+      : '<li class="cell cell--empty" aria-hidden="true"></li>';
+    const canonical = `https://shashwatdixit.com/blog/${post.slug}`;
+    article.dataset.slug = slug;
+    document.title = `${post.title} | Shashwat Dixit`;
+    $('meta[name="description"]').content = post.description;
+    $('link[rel="canonical"]').href = canonical;
+    const when = $('#post-date');
+    when.setAttribute('datetime', post.date.slice(0, 10)); when.textContent = fmtDate(post.date, 'full');
+    $('#post-min').textContent = `${post.min} min read`;
+    $('.post__title').textContent = post.title;
+    $('.post__lead').textContent = post.description;
+    $('#tags-head').innerHTML = tagsHtml; $('#tags-side').innerHTML = tagsHtml;
+    $('#share-x').href = `https://x.com/intent/post?url=${encodeURIComponent(canonical)}&text=${encodeURIComponent(post.title)}`;
+    $('#share-li').href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonical)}`;
+    $('#adjacent').innerHTML = adjHtml(older, 'Previous') + adjHtml(newer, 'Next');
+    document.documentElement.classList.remove('post-pending');
 
     /* reading progress bar */
     const bar = $('#progress');

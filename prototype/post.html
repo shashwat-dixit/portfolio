@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="blog.css">
   <script>document.documentElement.classList.add("js"); try { const t = localStorage.getItem("theme"); if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) { document.documentElement.dataset.palette = "night"; document.documentElement.classList.add("dark"); } } catch (e) {}</script>
+  <script>if (new URLSearchParams(location.search).has("slug")) document.documentElement.classList.add("post-pending");</script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -57,13 +58,13 @@
       <header class="post__head">
         <a class="post__back" href="blog.html"><span>All posts</span></a>
         <p class="post__meta">
-          <time class="num" datetime="2025-06-11" data-fmt="full">11 Jun 2025</time>
+          <time class="num" id="post-date" datetime="2025-06-11" data-fmt="full">11 Jun 2025</time>
           <span aria-hidden="true">·</span>
-          <span class="num">8 min read</span>
+          <span class="num" id="post-min">8 min read</span>
         </p>
         <h1 class="post__title">Sample: Idempotency keys for payment webhooks</h1>
         <p class="lead post__lead">How I made a webhook handler safe to run twice, with one unique constraint and one status column.</p>
-        <ul class="tags" role="list" aria-label="Tags">
+        <ul class="tags tags--head" id="tags-head" role="list" aria-label="Tags">
           <li><a class="tag" href="blog.html?tag=payments">payments</a></li>
           <li><a class="tag" href="blog.html?tag=system%20design">system design</a></li>
         </ul>
@@ -83,6 +84,11 @@
 
       <section class="post__body" aria-label="Article">
       <div class="post__layout">
+        <div class="post__side">
+        <ul class="tags tags--side" id="tags-side" role="list" aria-label="Tags">
+          <li><a class="tag" href="blog.html?tag=payments">payments</a></li>
+          <li><a class="tag" href="blog.html?tag=system%20design">system design</a></li>
+        </ul>
         <details class="toc" id="toc" open>
           <summary>On this page</summary>
           <ol class="toc__list" role="list">
@@ -98,6 +104,7 @@
             <li><a class="toc__link" href="#what-i-would-change">What I would change</a></li>
           </ol>
         </details>
+        </div>
 
         <div class="prose" id="prose">
           <h2 id="the-problem">The problem</h2>
@@ -181,7 +188,7 @@
       </section>
 
       <nav aria-label="Previous and next posts">
-        <ul class="cells adjacent" role="list">
+        <ul class="cells adjacent" id="adjacent" role="list">
           <li class="cell"><a class="adj" href="post.html?slug=sample-connection-pooling-in-go">
             <span class="adj__dir">Previous post · <time class="num" datetime="2025-05-20" data-fmt="my">May 2025</time></span>
             <span class="adj__title">Sample: Connection pooling in Go without surprises</span>
@@ -195,6 +202,8 @@
     </div>
   </article>
 </main>
+
+<div class="devbar"><p>Prototype: every post shows this sample body.</p></div>
 
 <footer class="close" id="contact">
   <div class="container close__grid">
