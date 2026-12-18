@@ -1,0 +1,18 @@
+---
+import { DATA } from "@/data/resume";
+
+const { hero, contact } = DATA;
+---
+
+<section class="hero" id="hero">
+  <div class="container hero__inner">
+    <div class="corridor">
+      <h1 class="hero__head">{hero.greeting}<br />{hero.name}</h1>
+      <p class="lead hero__lead">{hero.lead}<span class="hero__extra"> {hero.extra}</span></p>
+      <div class="actions">
+        <a class="btn btn--ink" href={`mailto:${contact.email}`}>Email me</a>
+        <a class="btn" href="/blog">Blogs</a>
+      </div>
+    </div>
+  </div>
+</section>

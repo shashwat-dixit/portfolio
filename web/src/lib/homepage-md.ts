@@ -39,7 +39,9 @@ export function homepageMarkdown(): string {
   }
 
   lines.push("## Skills", "");
-  lines.push(DATA.skills.map((skill) => skill.name).join(", "));
+  for (const group of DATA.skillGroups) {
+    lines.push(`- **${group.name}:** ${group.items.map((item) => item.name).join(", ")}`);
+  }
   lines.push("", "## Projects", "");
 
   for (const project of DATA.projects) {

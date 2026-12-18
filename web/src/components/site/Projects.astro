@@ -1,0 +1,27 @@
+---
+import { DATA } from "@/data/resume";
+---
+
+<section class="projects" id="projects">
+  <div class="container sidegrid">
+    <div class="sidegrid__head">
+      <h2>Projects</h2>
+    </div>
+    <ol class="rows" role="list">
+      {
+        DATA.projects.map((project) => {
+          const source = project.links.find((link) => link.type === "Source");
+          return (
+            <li class="row row--project">
+              <h3><a href={project.href}>{project.title}</a></h3>
+              <p class="row__when num">{project.dates}</p>
+              <p class="row__desc">{project.description}</p>
+              <p class="row__tech">{project.technologies.join(", ")}</p>
+              {source && <a class="row__src" href={source.href}>Source</a>}
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</section>

@@ -1,0 +1,27 @@
+---
+import { DATA } from "@/data/resume";
+---
+
+<section class="work" id="work">
+  <div class="container sidegrid">
+    <div class="sidegrid__head">
+      <h2>Where I’ve worked</h2>
+    </div>
+    <ol class="rows" role="list">
+      {
+        DATA.work.map((job) => (
+          <li class="row" id={job.id}>
+            <div class="row__top">
+              <h3><a href={job.href}>{job.company}</a></h3>
+              <p class="row__role">{job.title}{job.location === "Remote" ? ", remote" : ""}</p>
+              <p class="row__when"><time datetime={job.startDate}>{job.start}</time>{job.endDate ? <Fragment> to <time datetime={job.endDate}>{job.end}</time></Fragment> : " to present"}</p>
+            </div>
+            <ul class="shiplist" role="list">
+              {job.bullets.map((bullet) => <li>{bullet}</li>)}
+            </ul>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>

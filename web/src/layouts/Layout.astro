@@ -21,7 +21,7 @@ const {
   title,
   description = DATA.description,
   image,
-  canonicalURL = Astro.url.href,
+  canonicalURL = new URL(Astro.url.pathname, CONFIG.site.url).href,
   ogTitle,
   ogType = "website",
   publishedTime,

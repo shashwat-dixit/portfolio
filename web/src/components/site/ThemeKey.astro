@@ -1,0 +1,12 @@
+---
+interface Props {
+  variant: "float" | "nav" | "bar";
+}
+
+const { variant } = Astro.props;
+---
+
+<button type="button" class={`mode mode--${variant}`} aria-label="Switch to dark theme">
+  <svg class="mode__icon mode__sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+  <svg class="mode__icon mode__moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+</button>

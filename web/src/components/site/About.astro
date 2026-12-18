@@ -1,0 +1,57 @@
+---
+import { DATA } from "@/data/resume";
+
+const { now, about, avatarUrl, name } = DATA;
+const { location, before, degree, research } = about;
+---
+
+<section class="about" id="about" aria-label="About">
+  <div class="container">
+    <dl class="cells bento">
+      <div class="cell cell--lead cell--ink">
+        <dt>{now.label}</dt>
+        <dd class="lead__co"><a href={now.href}>{now.company}</a></dd>
+        <dd class="lead__role">{now.role}</dd>
+        <dd class="lead__shipped">
+          <p class="lead__label">{now.shippedLabel}</p>
+          <ul class="shipped" role="list">
+            {now.shipped.map((item) => <li>{item}</li>)}
+          </ul>
+          <a class="lead__more" href={now.moreHref}><span>{now.moreLabel}</span></a>
+        </dd>
+      </div>
+      <div class="cell cell--photo">
+        <dt class="visually-hidden">Photo</dt>
+        <dd class="photo" data-slot="portrait" data-alt={name}>
+          <img src={avatarUrl} alt={name} width="400" height="400" />
+        </dd>
+      </div>
+      <div class="cell">
+        <dt>{location.label}</dt>
+        <dd class="cell__word">{location.word}</dd>
+        <dd class="cell__line">{location.line}</dd>
+      </div>
+      <div class="cell cell--wide">
+        <dt>{before.label}</dt>
+        <dd class="cell__word"><a href={before.href}>{before.company}</a></dd>
+        <dd class="lead__role">{before.role}</dd>
+        <dd class="lead__shipped">
+          <ul class="shipped" role="list">
+            {before.shipped.map((item) => <li>{item}</li>)}
+          </ul>
+          <a class="lead__more" href={before.moreHref}><span>{before.moreLabel}</span></a>
+        </dd>
+      </div>
+      <div class="cell cell--half">
+        <dt>{degree.label}</dt>
+        <dd class="cell__word"><a href={degree.href}>{degree.word}</a></dd>
+        <dd class="cell__line">{degree.line}</dd>
+      </div>
+      <div class="cell cell--half">
+        <dt>{research.label}</dt>
+        <dd class="cell__word"><a href={research.href}>{research.word}</a></dd>
+        <dd class="cell__line">{research.line}</dd>
+      </div>
+    </dl>
+  </div>
+</section>

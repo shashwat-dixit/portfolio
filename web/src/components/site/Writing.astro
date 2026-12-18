@@ -1,0 +1,30 @@
+---
+import { DATA } from "@/data/resume";
+import LatestPosts from "./LatestPosts.astro";
+
+const { heading, allLabel, allHref, emptyLine } = DATA.writing;
+---
+
+<section class="writing" id="writing">
+  <div class="container">
+    <div class="headblock headblock--bar">
+      <h2>{heading}</h2>
+      <a class="btn" href={allHref}>{allLabel}</a>
+    </div>
+    <LatestPosts server:defer>
+      <div slot="fallback" class="posts-fallback">
+        <ol class="index posts-fallback__skeleton" aria-hidden="true">
+          {
+            Array.from({ length: 6 }, () => (
+              <li class="skel-row">
+                <span class="skel-bar" />
+                <span class="skel-bar" />
+              </li>
+            ))
+          }
+        </ol>
+        <p class="posts-fallback__line">{emptyLine}</p>
+      </div>
+    </LatestPosts>
+  </div>
+</section>

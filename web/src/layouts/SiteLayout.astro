@@ -1,0 +1,50 @@
+---
+import "../styles/site/index.css";
+import { CONFIG } from "@/data/config";
+import SeoHead from "@/components/site/SeoHead.astro";
+import LogoSprite from "@/components/site/LogoSprite.astro";
+import Topbar from "@/components/site/Topbar.astro";
+import Footer from "@/components/site/Footer.astro";
+import ThemeKey from "@/components/site/ThemeKey.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  markdownURL?: string;
+}
+
+const { title, description, image, markdownURL } = Astro.props;
+const lang = CONFIG.site.locale.split("_")[0];
+---
+
+<html lang={lang}>
+  <head>
+    <SeoHead title={title} description={description} image={image} markdownURL={markdownURL} />
+    <!-- Before first paint: mark JS as available and apply the stored (or system) theme. The old blog layout reads .dark. -->
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        root.classList.add("js");
+        try {
+          var theme = localStorage.getItem("theme");
+          if (theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches)) {
+            root.dataset.palette = "night";
+            root.classList.add("dark");
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <LogoSprite />
+    <Topbar />
+    <main><slot /></main>
+    <Footer />
+    <ThemeKey variant="float" />
+    <script>
+      import "../scripts/nav.ts";
+      import "../scripts/theme.ts";
+    </script>
+  </body>
+</html>

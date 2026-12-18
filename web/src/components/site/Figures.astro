@@ -1,0 +1,27 @@
+---
+import { DATA } from "@/data/resume";
+
+const { heading, lead, items } = DATA.figures;
+---
+
+<section class="figures" id="results">
+  <div class="container">
+    <div class="headblock headblock--split">
+      <h2>{heading}</h2>
+      <p class="lead">{lead}</p>
+    </div>
+    <ul class="cells figrow" role="list">
+      {
+        items.map((fig) => (
+          <li class="cell fig">
+            <p class="fig__num num">{fig.num}</p>
+            <h3 class="fig__title">{fig.title}</h3>
+            <p class="fig__line">{fig.line}</p>
+            <p class="fig__where">{fig.where}</p>
+            {fig.post && <a class="fig__post" href={fig.post.href}>{fig.post.title}</a>}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

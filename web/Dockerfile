@@ -16,7 +16,10 @@ ARG PUBLIC_POSTHOG_HOST
 ENV PUBLIC_API_URL=${PUBLIC_API_URL}
 ENV PUBLIC_POSTHOG_KEY=${PUBLIC_POSTHOG_KEY}
 ENV PUBLIC_POSTHOG_HOST=${PUBLIC_POSTHOG_HOST}
-RUN pnpm build
+# Fixed key for server-island props (D4b). Astro reads ASTRO_KEY at build time and treats an
+# empty value as unset, but unset it explicitly so an empty build arg is never exported.
+ARG ASTRO_KEY
+RUN if [ -z "$ASTRO_KEY" ]; then unset ASTRO_KEY; fi; pnpm build
 
 # Runtime deps only. The previous image copied the full install (including
 # esbuild) into the final stage; unpacking that layer filled the EC2 disk.
