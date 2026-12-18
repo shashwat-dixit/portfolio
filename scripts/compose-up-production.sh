@@ -24,7 +24,13 @@ df -h / || true
 docker system df || true
 
 docker container prune -f || true
-docker image prune -af || true
+# Remove every image tag except this source's backend image. Docker refuses to remove an image a
+# container still uses. `docker image prune -a` would also delete the backend tag: with the
+# containerd image store each tag is its own image, and a tag no container uses yet counts as unused.
+docker image ls --format '{{.Repository}}:{{.Tag}}' \
+  | grep -vxF -e "$backend_image" -e '<none>:<none>' \
+  | xargs -r -n1 docker image rm >/dev/null 2>&1 || true
+docker image prune -f || true
 docker builder prune -af || true
 
 echo "Disk after Docker cleanup:"
@@ -36,6 +42,8 @@ if docker image inspect "$backend_image" >/dev/null 2>&1; then
 else
   echo "Building backend image $backend_image"
   docker compose build backend
+  # The Go build cache fills the small disk. Free it before the frontend build.
+  docker builder prune -af || true
 fi
 docker compose pull postgres redis caddy
 docker compose build frontend
