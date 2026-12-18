@@ -49,7 +49,7 @@ All colours are OKLCH tokens in `tokens.css`. There are two palettes. Nothing el
 - **Boxes with shared rules** (`.cells`, `.stackgrid`): a grid with a 2px gap over the rule colour, one rounded outer border. Boxes never have their own borders.
 - **Alternating dark boxes**: in the skills grid, dark boxes form a checkerboard at every column count. Three columns: boxes 1, 3, 5. Two columns: 1, 4, 5. One column: odd boxes. A box is dark through the `--dk` flag and `color-mix`, not through extra classes.
 - **Buttons are keys**: a 2px border, a solid "edge" shadow under the key (`--btn-depth` 4px, 3px for small keys), a soft drop shadow. Hover lifts 2px. Press sinks the key into its edge in 120ms. The ink key sweeps a sheen on hover. Minimum height 52px (44px small). Only one filled key per view. Reduced motion removes the movement.
-- **Nav pill**: centred, sticky, translucent paper with blur. Links: Work, Projects, Blog. A dark marker slides to the hovered link with a 380ms transform. The three links have equal width, so the marker never changes width.
+- **Nav pill**: centred, sticky, translucent paper with blur. Links: Work, Projects, Blog. On blog pages a Home link comes first, so the reader can get back to the home page; on narrow phones it may be an icon with the label "Home". A dark marker slides to the hovered link with a 380ms transform. The three links have equal width, so the marker never changes width.
 - **Nav fold**: after 80px of scroll the nav folds into a round back-to-top key (it unfolds under 40px). On desktop the key sits centred in the free right margin. Up to 960px the bar becomes a solid strip with the theme key on the left and the back-to-top key on the right, because the margin is too narrow.
 - **Theme key**: a sun in Warm, a moon in Night. The icons rotate and cross-fade. The new theme grows as a circle from the key (View Transitions API, 700ms). Desktop: a floating key bottom right, centred in the margin. Up to 960px: in the nav pill and on the folded strip.
 - **Standalone link**: one continuous 2px accent bar under the text and the arrow (a background on an inner span). Hover makes the bar 4px. Nothing moves.
@@ -97,8 +97,9 @@ All colours are OKLCH tokens in `tokens.css`. There are two palettes. Nothing el
 ### Blog post
 - A reading-progress bar at the top: 2px, accent colour. The page remembers where the reader stopped and returns there, unless the link points to a heading.
 - Header: title, date, reading time, tags.
-- Table of contents: a sticky column on the right from 1100px, with the current heading marked. Under 1100px, a collapsible "On this page" block above the body.
-- Prose: measure about 68ch. Code blocks on the band colour, inline code on paper-2, blockquotes with a 2px accent rule. Headings, lists and tables use the same type scale as the home page.
+- Right column from 1100px: a small "Topics" label, the post's tag pills, a 2px rule, then the contents list with the current heading marked. The column is sticky. Under 1100px, a collapsible "On this page" block above the body.
+- Prose: measure about 68ch. Inline code on paper-2, blockquotes with a 2px accent rule. Headings, lists and tables use the same type scale as the home page.
+- Code: a syntax theme for each palette. Warm: a light code surface with ink-family text and vermilion and navy accents. Night: a dark surface with lime and cool accents. Every token colour passes 4.5:1 against its surface. The colours hang on the chroma class names that the backend writes (`k`, `kt`, `nf`, `s`, `c`, `m`, `o`, `p` and so on). Code uses the system monospace font, the one second family on the site.
 - Share: a "Copy link" key that reads "Copied" for 2 seconds, plus X and LinkedIn links. On phones, one Share key opens the native share sheet; if the sheet fails, it falls back to Copy link. If the clipboard is blocked, the URL shows in a selected text field.
 - The previous and next posts at the end, as two boxes with shared rules.
 
