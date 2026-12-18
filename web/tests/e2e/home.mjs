@@ -104,7 +104,7 @@ for (const en of engines) {
         // nav links scroll to their section
         for (const id of ['work', 'projects']) {
           await pg.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await pg.waitForTimeout(600);
-          await pg.click(`.navpill a[href="#${id}"]`); await pg.waitForTimeout(2200);
+          await pg.click(`.navpill a[href$="#${id}"]`); await pg.waitForTimeout(2200);
           const top = await pg.evaluate((i) => Math.round(document.getElementById(i).getBoundingClientRect().top), id);
           const barH = await pg.evaluate(() => document.querySelector('.topbar').getBoundingClientRect().bottom);
           if (top < barH - 1 || top > 140) note(K, `#${id} lands at ${top}px (bar ends at ${Math.round(barH)})`);

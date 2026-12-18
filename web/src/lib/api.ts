@@ -54,6 +54,7 @@ async function fetchAPI<T>(path: string): Promise<T> {
   const url = `${BASE_URL}${path}`;
   const res = await fetch(url, {
     headers: { "Accept": "application/json" },
+    signal: AbortSignal.timeout(5000),
   });
 
   if (!res.ok) {
