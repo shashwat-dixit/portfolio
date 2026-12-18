@@ -164,8 +164,6 @@ else {
   const browser = await launch(first);
   const nr = (pg) => pg.evaluate(() => ({
     rows: document.querySelectorAll('#writing .index__row').length,
-    lead: document.querySelectorAll('#writing .index__row:first-of-type.index__row--lead, #writing .index__row--lead').length,
-    firstLead: document.querySelector('#writing .index__row')?.classList.contains('index__row--lead') ?? false,
     firstDate: document.querySelector('#writing .index__row .index__date')?.textContent.trim() ?? null,
   }));
   const visible = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => { const c = getComputedStyle(e); const b = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility !== 'hidden' && b.width > 0 && b.height > 0; }), sel);
@@ -244,9 +242,19 @@ else {
     let [ctx, pg] = await fresh(); await pg.goto(url); await settle(pg);
     let s = await nr(pg);
     if (s.rows !== 6) note('island normal', `expected 6 rows, got ${s.rows}`);
-    if (!s.firstLead) note('island normal', 'first row has no index__row--lead');
     if (s.firstDate !== 'Jan 2026') note('island normal', `first date "${s.firstDate}", expected "Jan 2026"`);
     if (await visible(pg, '.skel-row')) note('island normal', 'skeleton still visible');
+    const titleStyle = (page, selector) => page.$eval(selector, (title) => {
+      const { fontSize, fontWeight, lineHeight } = getComputedStyle(title);
+      return `${fontSize}/${fontWeight}/${lineHeight}`;
+    });
+    if (s.rows > 0) {
+      const homeStyle = await titleStyle(pg, '#writing .index__title');
+      const blog = await ctx.newPage();
+      await blog.goto(new URL('/blog', url).href);
+      const blogStyle = await titleStyle(blog, '#list .index__title');
+      if (homeStyle !== blogStyle) note('island normal', `home title style ${homeStyle} differs from blog ${blogStyle}`);
+    }
     await ctx.close();
 
     // (b) down

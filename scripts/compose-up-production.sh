@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild and restart the production compose stack on the EC2 host.
+# Build the frontend and apply the production Compose stack on EC2.
 # Run from the repo root after `git pull`.
 #
 # Previous deploys pruned images *after* `docker compose up --build`.
@@ -7,6 +7,17 @@
 # "no space left on device". Reclaim unused images and BuildKit cache
 # first. Never prune volumes — Postgres data lives there.
 set -euo pipefail
+
+# A tag identifies the backend build context even if a previous deploy pulled
+# new source but did not finish. Only tag builds from a clean backend tree.
+backend_changes="$(git status --porcelain --untracked-files=all --ignored=matching -- backend/)"
+if [[ -n "$backend_changes" ]]; then
+  echo "The backend build context has local changes. Deploy from a clean checkout." >&2
+  exit 1
+fi
+backend_tree="$(git rev-parse HEAD:backend)"
+export BACKEND_SOURCE_TAG="git-${backend_tree}"
+backend_image="portfolio-backend:${BACKEND_SOURCE_TAG}"
 
 echo "Disk before Docker cleanup:"
 df -h / || true
@@ -20,8 +31,15 @@ echo "Disk after Docker cleanup:"
 df -h / || true
 docker system df || true
 
-docker compose pull
-docker compose up -d --build --remove-orphans
+if docker image inspect "$backend_image" >/dev/null 2>&1; then
+  echo "Reusing backend image $backend_image"
+else
+  echo "Building backend image $backend_image"
+  docker compose build backend
+fi
+docker compose pull postgres redis caddy
+docker compose build frontend
+docker compose up -d --no-build --pull never --remove-orphans
 
 # Caddy reads its config only at start, and `git pull` replaces the Caddyfile under the
 # single-file bind mount, so the running container keeps the old routes. Recreate Caddy when

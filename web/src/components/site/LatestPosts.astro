@@ -2,7 +2,7 @@
 import { CONFIG } from "@/data/config";
 import { DATA } from "@/data/resume";
 import type { PostSummary } from "@/lib/api";
-import { formatMonthYear, isoDate } from "@/lib/dates";
+import PostRows from "@/components/blog/PostRows.astro";
 
 // Never throw: any failure, timeout or empty list renders the empty line.
 let posts: PostSummary[] = [];
@@ -25,18 +25,7 @@ try {
     <p class="posts-empty">{DATA.writing.emptyLine}</p>
   ) : (
     <ol class="index" role="list">
-      {posts.map((post, i) => (
-        <li>
-          <a class={i === 0 ? "index__row index__row--lead" : "index__row"} href={`/blog/${post.slug}`}>
-            <time class="index__date num" datetime={isoDate(post.date)}>
-              {formatMonthYear(post.date)}
-            </time>
-            <span class="index__title">{post.title}</span>
-            <span class="index__line">{post.description}</span>
-            <span class="index__len">{post.readingTime} min</span>
-          </a>
-        </li>
-      ))}
+      <PostRows posts={posts} />
     </ol>
   )
 }
