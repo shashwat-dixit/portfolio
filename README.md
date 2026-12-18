@@ -45,20 +45,41 @@ Personal portfolio and blog. Go backend syncs markdown from GitLab, stores in Po
 | **Backend** | Go 1.26, chi router, pgx/v5, go-redis/v9, goldmark |
 | **Database** | PostgreSQL (posts, tags) |
 | **Cache** | Redis (response cache, 7-day TTL, flush on sync) |
-| **Frontend** | Astro v6 (hybrid SSR), React 19 islands |
-| **Styling** | Tailwind CSS v4, shadcn/ui, CVA |
+| **Frontend** | Astro 7 with the Node adapter. The home page is static Astro components. The blog pages still use React 19 islands. |
+| **Styling** | Home: plain CSS with OKLCH tokens in `web/src/styles/site/`. Blog: Tailwind CSS v4, shadcn/ui, CVA |
 | **Search** | Fuse.js (client-side fuzzy search) |
 | **Content** | Markdown in GitLab repo, parsed by backend |
-| **Fonts** | Fontsource variable — Outfit (sans), Geist Mono (mono) |
-| **Animation** | Motion (Framer Motion successor) |
-| **Theming** | next-themes (light/dark, system detection) |
+| **Fonts** | Home: Libre Franklin 400, 700, 800 (`@fontsource/libre-franklin`). Blog: Outfit, Geist Mono |
+| **Animation** | Home: CSS transitions only, off under reduced motion. Blog: Motion |
+| **Theming** | A warm (light) and a night (dark) palette. The choice is stored in `localStorage["theme"]`. A first visit follows the system setting. |
+
+## Home page
+
+The design system is in [`design.md`](design.md): colours, type, spacing, components, page structure and responsive rules. Every new page follows it. The static prototype in `prototype/` is the reference for the look: `index.html` (home), `blog.html` and `post.html` (the blog, before its port).
+
+From top to bottom, the home page has:
+
+1. A nav pill that folds into a back-to-top key once the page scrolls.
+2. The hero, with Email me and Blog keys.
+3. The about grid: Interview Kickstart (the top 5 shipped points), the photo, Bengaluru, NMIT and IEEE beside Instahyre.
+4. The statement, then "Four numbers I moved".
+5. Where I've worked (every shipped point), then the projects.
+6. The latest posts, the skills grid (3 x 2 boxes with logos) and the footer.
+
+All of the text comes from `web/src/data/resume.tsx`.
+
+- The page is prerendered. Two small scripts run on it: `web/src/scripts/nav.ts` (nav fold, active link) and `web/src/scripts/theme.ts` (theme key).
+- The latest posts come from a server island (`LatestPosts.astro`). It asks the API for 6 posts with a 3 s timeout. Skeleton rows show while it loads. If the API is down, slow or empty, a line points to the blog.
+- Server islands need a fixed `ASTRO_KEY` at build time. Without it, a page opened before a deploy shows the fallback line instead of the posts. See [Deployment](#deployment).
 
 ## Directory Structure
 
 ```
 portfolio/
 ├── README.md
+├── design.md                         # Design system (colours, type, components, layout)
 ├── docker-compose.yml
+├── prototype/                        # Static HTML/CSS reference for the design
 │
 ├── backend/                          # Go backend
 │   ├── cmd/
@@ -96,38 +117,42 @@ portfolio/
     ├── astro.config.mjs
     ├── package.json
     ├── tsconfig.json
-    ├── public/                       # Static assets
+    ├── public/                       # Static assets (avatar, fonts, icons)
+    ├── scripts/                      # OG image generator
+    ├── tests/e2e/                    # Playwright suites + mock API (see Tests)
     └── src/
         ├── data/
-        │   ├── resume.tsx            # Portfolio data (identity, work, projects, etc.)
-        │   └── config.ts             # Site settings, SEO, theme, API base URL
+        │   ├── resume.tsx            # All the site's text: hero, work, figures, skills, projects
+        │   └── config.ts             # Site settings, SEO, API base URL
         ├── components/
-        │   ├── HomePage.tsx          # Portfolio homepage sections
-        │   ├── BlogList.tsx          # Blog listing with search + tag filter
-        │   ├── BlogSearch.tsx        # Fuse.js search input (TODO)
-        │   ├── ReadingProgress.tsx   # Progress bar + scroll restore (TODO)
-        │   ├── TagList.tsx           # Tag chips with filter links (TODO)
-        │   ├── section/              # Homepage sections
-        │   ├── magicui/              # Animated UI components
+        │   ├── site/                 # Home page: Topbar, Hero, About, Figures, Work,
+        │   │                         #   Projects, LatestPosts (server island), Skills, Footer
+        │   ├── BlogList.tsx          # Blog pages (React, until the blog port)
+        │   ├── BlogSearch.tsx
+        │   ├── BlogTOC.tsx
+        │   ├── ReadingProgress.tsx
+        │   ├── TagList.tsx
+        │   ├── magicui/
         │   └── ui/                   # shadcn/ui primitives
         ├── hooks/
-        │   └── useReadingProgress.ts # localStorage reading position (TODO)
-        ├── lib/
-        │   ├── api.ts               # Typed fetch wrapper for Go backend (TODO)
-        │   ├── utils.ts
-        │   └── pagination.ts
+        │   └── useReadingProgress.ts
         ├── layouts/
-        │   └── Layout.astro
+        │   ├── SiteLayout.astro      # Home page
+        │   └── Layout.astro          # Blog pages and 404
+        ├── lib/                      # api.ts, og.ts, share.ts, ai-content.ts (+ tests)
+        ├── middleware.ts             # Markdown for agents (see Testing AI access)
         ├── pages/
-        │   ├── index.astro           # Portfolio homepage
+        │   ├── index.astro           # Home page (prerendered)
         │   ├── 404.astro
-        │   └── blog/
-        │       ├── index.astro       # Blog listing (fetches from API)
-        │       ├── [slug].astro      # Blog post (fetches from API)
-        │       └── tag/
-        │           └── [tag].astro   # Tag-filtered listing (TODO)
+        │   ├── blog/                 # index, [slug], tag/[tag]
+        │   ├── og/                   # OG images
+        │   └── *.md.ts, llms*.txt.ts, robots.txt.ts, sitemap.xml.ts
+        ├── scripts/
+        │   ├── nav.ts                # Nav fold and active link
+        │   └── theme.ts              # Theme key
         └── styles/
-            └── global.css
+            ├── site/                 # tokens, base, site and index CSS for the home page
+            └── global.css            # Tailwind, for the blog pages
 ```
 
 ## Blog Frontmatter Schema
@@ -365,6 +390,19 @@ Open <http://localhost:4321>. The frontend fetches data from the backend at `htt
 - **API posts**: <http://localhost:8080/api/posts>
 - **AI markdown**: see [Testing AI / ChatGPT access](#testing-ai--chatgpt-access)
 
+### Tests
+
+From `web/`:
+
+```bash
+pnpm test        # unit tests (node:test)
+pnpm test:e2e    # Playwright against a mock API: builds, previews on :4321, runs the suites
+```
+
+`test:e2e` needs Playwright's browsers (`npx playwright install chromium webkit`). It checks the home page at 17 sizes in Chromium and 7 in WebKit, in both themes: sideways scroll, clipped text, tap targets, the nav fold, theme keys, keyboard focus, no-JS, reduced motion, and the posts island when the API is up, empty, slow or down. Each suite ends with `NO ISSUES` when all is well. Options are in [`web/tests/e2e/README.md`](web/tests/e2e/README.md). CI runs `pnpm test` only.
+
+To view the prototype, open `prototype/index.html` in a browser. It needs no build.
+
 ### Stopping
 
 ```bash
@@ -493,6 +531,9 @@ These values are **not in this repository**. They come from the SSH login you al
 | `SSH_PRIVATE_KEY` | A new deploy key you generate (not something AWS emails you) | Yes — GitHub **secret** |
 | `SSH_KNOWN_HOSTS` | Output of `ssh-keyscan -H HOST` | No — the workflow scans if omitted |
 | `SYNC_API_KEY` | `SYNC_API_KEY=...` in `~/portfolio/.env` on the server | No — deploy still runs; blog sync is skipped |
+| `ASTRO_KEY` | Output of `pnpm astro create-key`. Put it in `~/portfolio/.env` on the server, a GitHub **secret**, or both | No — without it, pages opened before a deploy show the fallback line instead of the latest posts |
+
+The workflow passes the `ASTRO_KEY` secret to the build only when it is set, so the value in the server's `.env` stays in use otherwise.
 
 Add them under **Settings → Secrets and variables → Actions**. Put `DEPLOY_USER` and `DEPLOY_HOST` on the **Variables** tab (they are not secret). Put keys on the **Secrets** tab.
 
