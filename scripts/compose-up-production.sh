@@ -22,4 +22,15 @@ docker system df || true
 
 docker compose pull
 docker compose up -d --build --remove-orphans
+
+# Caddy reads its config only at start, and `git pull` replaces the Caddyfile under the
+# single-file bind mount, so the running container keeps the old routes. Recreate Caddy when
+# the file differs from the running copy (a stopped or restarting Caddy counts as "differs").
+# Validate first: a broken Caddyfile must stop the deploy, not take the site down.
+if ! docker compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - Caddyfile; then
+  echo "Caddyfile changed or Caddy is not running: validating"
+  docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
+    caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  docker compose up -d --force-recreate --no-deps caddy
+fi
 docker image prune -f || true
