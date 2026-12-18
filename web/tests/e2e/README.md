@@ -65,12 +65,12 @@ Example: `{"delayMs":5000,"down":false,"empty":false,"failPagesFrom":0,"failList
 - Light theme only: nav fold and unfold on scroll, Work and Projects links landing below the bar, back-to-top,
   both "Everything I shipped there" links, theme key (`.mode--float`, `.mode--nav`, `.mode--bar`) and persistence after reload, keyboard focus never on hidden elements.
 - Once: anchors with targets, duplicate ids, images without alt, unnamed links and buttons, JavaScript off, reduced motion.
-- Latest-posts island (mock API): normal (6 rows, first is `index__row--lead`, "Jan 2026"), API down (empty line, no skeleton after 7 s),
+- Latest-posts island (mock API): 6 rows, "Jan 2026", titles styled like the blog list. API down (empty line, no skeleton after 7 s),
   API 5 s slow (empty line within 4.5 s), empty list (empty line), JavaScript off (fallback line, no skeleton).
 
 - Blog list (`blog.mjs`), per engine, size and theme, on `/blog` and `/blog/tag/go`: the same layout audit, the nav (Home link, Blog marked `aria-current="page"`),
   heading and search on one row, pills present; on `/blog` again after scrolling to the end, so the appended rows are audited too.
-- Blog list, once (a reader in America/New_York): 10 server rows, first row lead, "Jan 2026", pill counts and order, hrefs (`/blog/tag/ci%2Fcd`), no `political` pill;
+- Blog list, once (a reader in America/New_York): 10 server rows, "Jan 2026", pill counts and order, hrefs (`/blog/tag/ci%2Fcd`), no `political` pill;
   JavaScript off (pills are links, search hidden, "Older posts" to `?page=2`, `?page=abc` is page 1); `/blog?tag=System%20Design` is a 301 to the tag page;
   `/blog?tag=political` shows "No posts tagged" with a link to all posts; API down or list endpoint down is a 503 "The blog is unavailable" on both pages;
   `getAllPosts` slower than 3 s leaves the pills out; scroll (3 skeleton rows, 14 rows, "That is every post.", UTC dates on appended rows, no refetch at the end);

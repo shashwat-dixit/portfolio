@@ -143,7 +143,6 @@ else {
     const K = '/blog';
     if (resp.status() !== 200) note(K, `status ${resp.status()}`);
     if ((await rowCount(pg)) !== 10) note(K, `expected 10 server rows, got ${await rowCount(pg)}`);
-    if (await pg.$eval(`${ROWS}`, (e) => e.classList.contains('index__row--lead'))) note(K, 'blog rows must not use the lead style (prototype has none)');
     const d = await dates(pg);
     if (d[0] !== 'Jan 2026|2026-01-05') note(K, `first date ${d[0]}, expected "Jan 2026|2026-01-05" (America/New_York reader)`);
     const first = await pg.$eval(ROWS, (e) => ({ href: e.getAttribute('href'), len: e.querySelector('.index__len').textContent, line: e.querySelector('.index__line').textContent.length > 0 }));

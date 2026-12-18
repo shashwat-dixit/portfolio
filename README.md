@@ -525,7 +525,7 @@ PostHog (US cloud) records visits on `shashwatdixit.com`. Every visitor starts c
 - The banner (`ConsentBanner.astro`) asks "Can I set a cookie to remember you and record your visit?"
   - "Allow" turns on the cookie and session replay, with inputs masked.
   - "No thanks" keeps the visitor cookieless.
-  - The "Cookie choice" link in the footer opens the banner again.
+  - The "Cookie settings" button in the footer opens the banner again.
 
 **What is captured**
 
