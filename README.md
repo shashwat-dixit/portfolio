@@ -443,6 +443,53 @@ GPTBot indexing can take days. You do not have to wait to verify the format:
 
 You can also paste the raw `/llms.txt` or `/blog/<slug>.md` body into ChatGPT if search cannot fetch the URL yet. The file you pasted is exactly what an agent receives.
 
+## Analytics (PostHog)
+
+PostHog (US cloud) records visits on `shashwatdixit.com`. Every visitor starts cookieless. A small banner asks before PostHog sets a cookie.
+
+**Loading**
+
+- `web/src/components/site/Analytics.astro` loads PostHog when the browser is idle after `DOMContentLoaded`.
+- It starts only on the hosts in `CONFIG.analytics.hosts` (`shashwatdixit.com`, `www.shashwatdixit.com`). Local and preview runs send nothing.
+- The public `phc_` project key is committed in `web/src/data/config.ts`. `PUBLIC_POSTHOG_KEY` overrides it, and `PUBLIC_POSTHOG_KEY=off` builds the site without PostHog.
+
+**Consent**
+
+- PostHog starts with `cookieless_mode: "on_reject"` and `opt_out_capturing_by_default: true`. A visitor who has not answered sends cookieless events: no cookie, no storage, no location.
+- The banner (`ConsentBanner.astro`) asks "Can I set a cookie to remember you and record your visit?"
+  - "Allow" turns on the cookie and session replay, with inputs masked.
+  - "No thanks" keeps the visitor cookieless.
+  - The "Cookie choice" link in the footer opens the banner again.
+
+**What is captured**
+
+- Pageviews, page leave with scroll depth, autocapture, heatmaps, dead clicks, web vitals and exceptions.
+- Custom events go through `track()` in `web/src/lib/analytics.ts`. Today the theme key sends `theme_changed`.
+
+**Proxy**
+
+Caddy proxies PostHog at `/sd-relay`, so ad blockers do not drop the events. `/sd-relay/static*` and `/sd-relay/array*` go to `us-assets.i.posthog.com`, and the rest of `/sd-relay*` goes to `us.i.posthog.com`. There is no `PUBLIC_POSTHOG_HOST`, so no build can skip the proxy.
+
+Caddy reads its config only when it starts. `scripts/compose-up-production.sh` recreates the Caddy container when the `Caddyfile` differs from the running copy, after `caddy validate` passes. A broken `Caddyfile` stops the deploy, and the running Caddy keeps serving. After a deploy, the workflow warns if `/sd-relay/static/array.js` does not load.
+
+**Owner switch**
+
+Open any page with `?notrack=1` to stop PostHog on that browser. `?notrack=0` turns it back on. The choice is stored in `localStorage["sd-notrack"]`.
+
+**PostHog project settings**
+
+These live in the PostHog UI, not in this repository:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Web analytics → Enable cookieless tracking | On | Without it, PostHog drops every event from visitors who have not clicked "Allow" |
+| Web analytics → Authorized URLs | `https://shashwatdixit.com` | Toolbar and heatmaps |
+| Session replay, heatmaps, web vitals and exception autocapture | On | The features `Analytics.astro` turns on |
+
+**Tests**
+
+`web/tests/e2e/analytics.mjs` runs with the other e2e suites, on a second build with a fake key. `posthog-route.mjs` stands in for the `/sd-relay` proxy and records the events. It covers the banner at 17 sizes, and the cookieless, Allow, No thanks, reopen, `?notrack`, blocked-SDK and theme-event cases.
+
 ## Publishing Workflow
 
 1. Write markdown in GitLab repo (`status: writing`)
