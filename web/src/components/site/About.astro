@@ -26,12 +26,12 @@ const { location, before, degree, research } = about;
           <img src={avatarUrl} alt={name} width="400" height="400" />
         </dd>
       </div>
-      <div class="cell">
+      <div class="cell cell--fact">
         <dt>{location.label}</dt>
         <dd class="cell__word">{location.word}</dd>
         <dd class="cell__line">{location.line}</dd>
       </div>
-      <div class="cell cell--wide">
+      <div class="cell cell--wide cell--before">
         <dt>{before.label}</dt>
         <dd class="cell__word"><a href={before.href}>{before.company}</a></dd>
         <dd class="lead__role">{before.role}</dd>
@@ -42,12 +42,12 @@ const { location, before, degree, research } = about;
           <a class="lead__more" href={before.moreHref}><span>{before.moreLabel}</span></a>
         </dd>
       </div>
-      <div class="cell cell--half">
+      <div class="cell cell--fact">
         <dt>{degree.label}</dt>
         <dd class="cell__word"><a href={degree.href}>{degree.word}</a></dd>
         <dd class="cell__line">{degree.line}</dd>
       </div>
-      <div class="cell cell--half">
+      <div class="cell cell--fact">
         <dt>{research.label}</dt>
         <dd class="cell__word"><a href={research.href}>{research.word}</a></dd>
         <dd class="cell__line">{research.line}</dd>

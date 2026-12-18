@@ -122,6 +122,9 @@ html { scroll-padding-top: 96px; }
 .bento .cell--lead { grid-column: span 8; min-height: 460px; gap: var(--space-xs); }
 .bento .cell--half { grid-column: span 6; }
 .bento .cell--wide { grid-column: span 8; gap: var(--space-xs); }
+/* Bengaluru, NMIT and IEEE stack in the 4 columns beside Instahyre */
+.bento .cell--fact { grid-column: 1 / span 4; min-height: 0; padding-block: var(--space-lg); }
+.bento .cell--before { grid-column: 5 / -1; grid-row: span 3; }
 .cell--wide .cell__word { margin-top: var(--space-md); }
 .cell--ink .lead__role { color: var(--color-on-band-muted); }
 .cell--ink .shipped { border-top-color: var(--color-on-band-muted); }
@@ -129,7 +132,7 @@ html { scroll-padding-top: 96px; }
 .cell--ink .shipped li::before { color: var(--color-accent); }
 .cell--ink .lead__more { color: var(--color-on-band); }
 .bento dt { font-size: var(--text-sm); color: var(--color-muted); }
-.bento dd { margin: 0; }
+.bento dd { margin-inline-start: 0; } /* only the browser indent: a full margin reset would beat margin-top: auto below */
 .cell__word { margin-top: auto; font-weight: 800; letter-spacing: var(--tracking-display); line-height: 1.0; font-size: clamp(2rem, 3.2vw, 3rem); overflow-wrap: break-word; min-width: 0; }
 .cell__word a { text-decoration: none; }
 .cell__word a:hover { background: none; text-decoration: underline; text-decoration-thickness: var(--rule-bar); text-decoration-color: var(--color-accent); }
@@ -321,8 +324,9 @@ a.lead__more:hover { background: none; color: inherit; }
   .totop { top: var(--space-xs); --key: 44px; }
   .hero { min-height: 0; align-items: start; padding-block: clamp(var(--space-2xl), 12svh, var(--space-4xl)) var(--space-3xl); }
   .hero__head { font-size: 15vw; }
-  .bento .cell, .bento .cell--half { grid-column: span 6; }
-  .bento .cell--lead, .bento .cell--wide { grid-column: span 12; }
+  .bento .cell, .bento .cell--half, .bento .cell--fact { grid-column: span 6; }
+  .bento .cell--fact { min-height: 260px; padding-block: var(--space-xl); }
+  .bento .cell--lead, .bento .cell--wide { grid-column: span 12; grid-row: auto; }
   .figrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stackgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stackcell:nth-child(n) { --dk: 0; }
@@ -352,7 +356,8 @@ a.lead__more:hover { background: none; color: inherit; }
   .actions .btn { padding-inline: var(--space-sm); }
   .totop { right: var(--space-sm); }
   .navpill a { padding: 0 var(--space-md); }
-  .bento .cell, .bento .cell--half { grid-column: span 12; min-height: 0; }
+  .bento .cell, .bento .cell--half, .bento .cell--fact { grid-column: span 12; min-height: 0; }
+  .bento .cell--fact { padding-block: var(--space-lg); }
   .bento .cell--lead { min-height: 0; }
   .shipped li { font-size: var(--text-md); grid-template-columns: 2rem minmax(0, 1fr); }
   .cell { padding: var(--space-lg); }
