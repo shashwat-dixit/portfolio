@@ -99,3 +99,12 @@ export async function getAllPosts(): Promise<PostSummary[]> {
 
   return posts;
 }
+
+/** `getAllPosts()` with a cap, so an optional list (pills, previous and next) never holds the page (D6). */
+export function allPostsWithin(ms: number): Promise<PostSummary[]> {
+  let timer: ReturnType<typeof setTimeout>;
+  const cap = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`getAllPosts exceeded ${ms} ms`)), ms);
+  });
+  return Promise.race([getAllPosts(), cap]).finally(() => clearTimeout(timer));
+}

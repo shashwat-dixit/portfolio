@@ -1,5 +1,5 @@
-// Server-side helpers for the list pages: pills counted from the published posts, and the capped optional call.
-import { getAllPosts, type PostSummary } from "@/lib/api";
+// Server-side helper for the list pages: pills counted from the published posts.
+import type { PostSummary } from "@/lib/api";
 import { slugify } from "@/lib/tags";
 
 export interface Pill {
@@ -24,13 +24,4 @@ export function buildPills(posts: PostSummary[]): Pill[] {
     }
   }
   return [...byslug.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-}
-
-/** `getAllPosts()` with a cap, so the optional pills never hold the page (D6). */
-export function allPostsWithin(ms: number): Promise<PostSummary[]> {
-  let timer: ReturnType<typeof setTimeout>;
-  const cap = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`getAllPosts exceeded ${ms} ms`)), ms);
-  });
-  return Promise.race([getAllPosts(), cap]).finally(() => clearTimeout(timer));
 }

@@ -12,7 +12,7 @@ const { posts } = Astro.props;
 {
   posts.map((post) => (
     <li>
-      <a class="index__row" href={`/blog/${post.slug}`}>
+      <a class="index__row" href={`/blog/${encodeURIComponent(post.slug)}`} data-slug={post.slug}>
         <time class="index__date num" datetime={isoDate(post.date)}>
           {formatMonthYear(post.date)}
         </time>

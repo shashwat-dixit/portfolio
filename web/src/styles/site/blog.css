@@ -256,7 +256,6 @@ a.post__back:hover { background: none; color: inherit; }
 /* list page additions */
 /* the pills are links in the HTML, so they show without script */
 .blog-tools { display: block; }
-.js .older-link { display: none; }
 .older-link { margin-top: var(--space-lg); }
 /* the filtered or current tag: a key sunk into its edge, same look as the pressed pill */
 .btn.pill[aria-current], .btn.pill[aria-current]:hover {

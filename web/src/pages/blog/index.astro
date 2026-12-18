@@ -3,8 +3,8 @@ import SiteLayout from "@/layouts/SiteLayout.astro";
 import BlogHeader from "@/components/blog/BlogHeader.astro";
 import BlogListView from "@/components/blog/BlogListView.astro";
 import ListStates from "@/components/blog/ListStates.astro";
-import { allPostsWithin, buildPills } from "@/components/blog/pills";
-import { getPosts } from "@/lib/api";
+import { buildPills } from "@/components/blog/pills";
+import { allPostsWithin, getPosts } from "@/lib/api";
 import { tagHref } from "@/lib/tags";
 import { CONFIG } from "@/data/config";
 

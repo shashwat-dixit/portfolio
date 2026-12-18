@@ -20,7 +20,7 @@ const esc = (s: string): string =>
 
 // A row, as PostRows.astro renders it. Dates use the shared UTC formatter, so they match the server rows.
 const rowHtml = (p: PostSummary): string =>
-  `<li><a class="index__row" href="/blog/${encodeURIComponent(p.slug)}">` +
+  `<li><a class="index__row" href="/blog/${encodeURIComponent(p.slug)}" data-slug="${esc(p.slug)}">` +
   `<time class="index__date num" datetime="${isoDate(p.date)}">${formatMonthYear(p.date)}</time>` +
   `<span class="index__title">${esc(p.title)}</span>` +
   `<span class="index__line">${esc(p.description)}</span>` +
@@ -38,10 +38,8 @@ const skelHtml = (n: number, more = false): string =>
       "</div></li>",
   ).join("");
 
-const slugOfRow = (li: Element): string | null => {
-  const href = li.querySelector("a")?.getAttribute("href") ?? "";
-  return href.startsWith("/blog/") ? decodeURIComponent(href.slice("/blog/".length)) : null;
-};
+// The raw slug, from data-slug. Decoding the href would throw on a slug with a literal "%".
+const slugOfRow = (li: Element): string | null => li.querySelector<HTMLElement>("a[data-slug]")?.dataset.slug ?? null;
 
 function init(list: HTMLElement): void {
   const q = document.querySelector<HTMLInputElement>("#q");
@@ -259,6 +257,8 @@ function init(list: HTMLElement): void {
       },
       { rootMargin: "300px 0px" },
     );
+    // infinite scroll is armed, so the no-script "Older posts" link can go. Without an observer it stays.
+    document.querySelector<HTMLElement>(".older-link")?.setAttribute("hidden", "");
   }
   retry.addEventListener("click", () => {
     loadFailed = false;

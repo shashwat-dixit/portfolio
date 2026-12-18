@@ -5,7 +5,7 @@ import PostHeader from "@/components/blog/PostHeader.astro";
 import PostTopics from "@/components/blog/PostTopics.astro";
 import PostContents from "@/components/blog/PostContents.astro";
 import PostNav from "@/components/blog/PostNav.astro";
-import { getPostBySlug, getAllPosts } from "@/lib/api";
+import { getPostBySlug, allPostsWithin } from "@/lib/api";
 import { blogPostOgImagePath } from "@/lib/og";
 import { wrapTables } from "@/lib/tables";
 import { dropRepeatedLead } from "@/lib/post-body";
@@ -21,15 +21,7 @@ if (!slug) {
 
 // The neighbour list is optional: it never holds the page for more than 3 s (D6).
 const LIST_CAP_MS = 3000;
-let capTimer: ReturnType<typeof setTimeout> | undefined;
-const capped = Promise.race([
-  getAllPosts(),
-  new Promise<never>((_, reject) => {
-    capTimer = setTimeout(() => reject(new Error("getAllPosts timed out")), LIST_CAP_MS);
-  }),
-]);
-const [postResult, listResult] = await Promise.allSettled([getPostBySlug(slug), capped]);
-clearTimeout(capTimer);
+const [postResult, listResult] = await Promise.allSettled([getPostBySlug(slug), allPostsWithin(LIST_CAP_MS)]);
 
 // Only the post itself decides between the page and /404.
 if (postResult.status === "rejected") {
