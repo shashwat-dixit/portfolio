@@ -1,0 +1,30 @@
+---
+import PostTopics from "./PostTopics.astro";
+import PostShare from "./PostShare.astro";
+import { formatDay, isoDate } from "@/lib/dates";
+
+interface Props {
+  title: string;
+  description: string;
+  date: string;
+  readingTime: number;
+  tags: string[];
+  xHref: string;
+  linkedinHref: string;
+}
+
+const { title, description, date, readingTime, tags, xHref, linkedinHref } = Astro.props;
+---
+
+<header class="post__head">
+  <a class="post__back" href="/blog"><span>All posts</span></a>
+  <p class="post__meta">
+    <time class="num" datetime={isoDate(date)}>{formatDay(date)}</time>
+    <span aria-hidden="true">·</span>
+    <span class="num">{readingTime} min read</span>
+  </p>
+  <h1 class="post__title">{title}</h1>
+  <p class="lead post__lead">{description}</p>
+  <PostTopics tags={tags} variant="head" />
+  <PostShare xHref={xHref} linkedinHref={linkedinHref} />
+</header>

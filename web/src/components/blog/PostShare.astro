@@ -1,0 +1,25 @@
+---
+interface Props {
+  xHref: string;
+  linkedinHref: string;
+}
+
+const { xHref, linkedinHref } = Astro.props;
+---
+
+<!-- Without JavaScript only the X and LinkedIn links show. post.ts reveals Copy link (desktop) or Share (phone). -->
+<div class="share" id="share" role="group" aria-label="Share this post">
+  <button type="button" class="btn btn--sm" id="share-native" hidden>Share</button>
+  <button type="button" class="btn btn--sm" id="share-copy" hidden>Copy link</button>
+  <a class="btn btn--sm" id="share-x" href={xHref} target="_blank" rel="noopener noreferrer">
+    <svg class="logo" aria-hidden="true"><use href="#i-x"></use></svg>Share on X<span class="visually-hidden"> (opens in a new tab)</span>
+  </a>
+  <a class="btn btn--sm" id="share-li" href={linkedinHref} target="_blank" rel="noopener noreferrer">
+    <svg class="logo" aria-hidden="true"><use href="#i-linkedin"></use></svg>Share on LinkedIn<span class="visually-hidden"> (opens in a new tab)</span>
+  </a>
+  <div class="share__field" id="share-field" hidden>
+    <label for="share-url">Copy this link</label>
+    <input id="share-url" type="text" readonly />
+  </div>
+  <span class="visually-hidden" id="share-live" role="status"></span>
+</div>

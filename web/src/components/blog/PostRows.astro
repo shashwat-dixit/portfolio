@@ -1,0 +1,25 @@
+---
+import type { PostSummary } from "@/lib/api";
+import { formatMonthYear, isoDate } from "@/lib/dates";
+
+interface Props {
+  posts: PostSummary[];
+}
+
+const { posts } = Astro.props;
+---
+
+{
+  posts.map((post) => (
+    <li>
+      <a class="index__row" href={`/blog/${encodeURIComponent(post.slug)}`} data-slug={post.slug}>
+        <time class="index__date num" datetime={isoDate(post.date)}>
+          {formatMonthYear(post.date)}
+        </time>
+        <span class="index__title">{post.title}</span>
+        <span class="index__line">{post.description}</span>
+        <span class="index__len">{post.readingTime} min</span>
+      </a>
+    </li>
+  ))
+}

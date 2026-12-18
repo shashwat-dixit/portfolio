@@ -69,16 +69,37 @@ function siteHost(): string {
   return CONFIG.site.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
-function OgCard({
+type OgNode = {
+  type: string;
+  props: Record<string, unknown> & { children?: unknown };
+};
+
+type OgChild = OgNode | string | null | false | undefined;
+
+// Builds the element objects satori reads, the same shape React.createElement gives.
+function h(
+  type: string,
+  props: Record<string, unknown> | null,
+  ...children: OgChild[]
+): OgNode {
+  const kept = children.flat().filter((c) => c != null && c !== false);
+  const out: OgNode["props"] = { ...props };
+  if (kept.length === 1) out.children = kept[0];
+  else if (kept.length > 1) out.children = kept;
+  return { type, props: out };
+}
+
+function ogCard({
   title,
   description,
   eyebrow = "Blog",
   author = DATA.name,
   avatar,
-}: OgImageInput & { avatar: string | null }) {
-  return (
-    <div
-      style={{
+}: OgImageInput & { avatar: string | null }): OgNode {
+  return h(
+    "div",
+    {
+      style: {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -89,69 +110,74 @@ function OgCard({
         padding: "56px 72px 48px",
         fontFamily: "Outfit",
         position: "relative",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 160,
-          backgroundImage:
-            "linear-gradient(to bottom, rgba(255,255,255,0.08), transparent)",
-        }}
-      />
-
-      <div
-        style={{
+      },
+    },
+    h("div", {
+      style: {
+        display: "flex",
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 160,
+        backgroundImage:
+          "linear-gradient(to bottom, rgba(255,255,255,0.08), transparent)",
+      },
+    }),
+    h(
+      "div",
+      {
+        style: {
           display: "flex",
           flexDirection: "column",
           gap: 28,
           position: "relative",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-          }}
-        >
-          <div
-            style={{
+        },
+      },
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "center" } },
+        h(
+          "div",
+          {
+            style: {
               display: "flex",
               alignItems: "center",
               border: "1px solid rgba(255,255,255,0.12)",
               backgroundColor: "#e8e8e8",
               borderRadius: 14,
               padding: "6px 16px",
-            }}
-          >
-            <div
-              style={{
+            },
+          },
+          h(
+            "div",
+            {
+              style: {
                 display: "flex",
                 color: "#171717",
                 fontSize: 15,
                 fontWeight: 500,
                 letterSpacing: "0.02em",
-              }}
-            >
-              {eyebrow}
-            </div>
-          </div>
-        </div>
-
-        <div
-          style={{
+              },
+            },
+            eyebrow
+          )
+        )
+      ),
+      h(
+        "div",
+        {
+          style: {
             display: "flex",
             flexDirection: "column",
             gap: 16,
             maxWidth: 980,
-          }}
-        >
-          <div
-            style={{
+          },
+        },
+        h(
+          "div",
+          {
+            style: {
               display: "flex",
               fontSize: 58,
               fontWeight: 600,
@@ -160,94 +186,106 @@ function OgCard({
               color: "#fafafa",
               maxHeight: 188,
               overflow: "hidden",
-            }}
-          >
-            {title}
-          </div>
-          {description ? (
-            <div
-              style={{
-                display: "flex",
-                fontSize: 24,
-                fontWeight: 400,
-                lineHeight: 1.45,
-                color: "#a3a3a3",
-                maxHeight: 104,
-                overflow: "hidden",
-              }}
-            >
-              {description}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <div
-        style={{
+            },
+          },
+          title
+        ),
+        description
+          ? h(
+              "div",
+              {
+                style: {
+                  display: "flex",
+                  fontSize: 24,
+                  fontWeight: 400,
+                  lineHeight: 1.45,
+                  color: "#a3a3a3",
+                  maxHeight: 104,
+                  overflow: "hidden",
+                },
+              },
+              description
+            )
+          : null
+      )
+    ),
+    h(
+      "div",
+      {
+        style: {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           position: "relative",
-        }}
-      >
-        <div
-          style={{
+        },
+      },
+      h(
+        "div",
+        {
+          style: {
             display: "flex",
             alignItems: "center",
             gap: 16,
-          }}
-        >
-          {avatar ? (
-            <img
-              src={avatar}
-              width={56}
-              height={56}
-              style={{
+          },
+        },
+        avatar
+          ? h("img", {
+              src: avatar,
+              width: 56,
+              height: 56,
+              style: {
                 width: 56,
                 height: 56,
                 borderRadius: 9999,
                 objectFit: "cover",
                 border: "1px solid rgba(255,255,255,0.12)",
-              }}
-            />
-          ) : null}
-          <div
-            style={{
+              },
+            })
+          : null,
+        h(
+          "div",
+          {
+            style: {
               display: "flex",
               flexDirection: "column",
               gap: 4,
-            }}
-          >
-            <div
-              style={{
+            },
+          },
+          h(
+            "div",
+            {
+              style: {
                 display: "flex",
                 fontSize: 20,
                 fontWeight: 600,
                 color: "#fafafa",
-              }}
-            >
-              {author}
-            </div>
-            <div
-              style={{
+              },
+            },
+            author
+          ),
+          h(
+            "div",
+            {
+              style: {
                 display: "flex",
                 fontSize: 16,
                 color: "#a3a3a3",
-              }}
-            >
-              {siteHost()}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+              },
+            },
+            siteHost()
+          )
+        )
+      )
+    )
   );
 }
 
 export async function renderOgImage(input: OgImageInput): Promise<Uint8Array> {
   const loadedFonts = loadFonts();
   const svg = await satori(
-    <OgCard {...input} avatar={loadAvatarDataUri()} />,
+    ogCard({ ...input, avatar: loadAvatarDataUri() }) as Parameters<
+      typeof satori
+    >[0],
     {
       width: OG_WIDTH,
       height: OG_HEIGHT,

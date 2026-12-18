@@ -1,0 +1,68 @@
+---
+// The blog list page body, shared by /blog and /blog/tag/{slug}: heading, search, pills, rows,
+// and the data list.ts needs. Page 1 and the pills are server-rendered, so the page works without script.
+import type { PostSummary } from "@/lib/api";
+import BlogHeader from "./BlogHeader.astro";
+import TagPills from "./TagPills.astro";
+import type { Pill } from "./pills";
+import PostRows from "./PostRows.astro";
+import ListStates from "./ListStates.astro";
+import OlderLink from "./OlderLink.astro";
+
+interface Props {
+  posts: PostSummary[];
+  page: number;
+  totalPages: number;
+  limit: number;
+  apiBase: string;
+  /** null when the pills could not be loaded: the page renders without them */
+  pills: Pill[] | null;
+  total: number;
+  /** tag page: the tag's slug and display name */
+  tag?: string;
+  tagName?: string;
+}
+
+const { posts, page, totalPages, limit, apiBase, pills, total, tag = "", tagName = "" } = Astro.props;
+const last = page >= totalPages;
+const empty = posts.length === 0;
+---
+
+<div class="blogmain">
+  <div class="container">
+    <BlogHeader search={!empty} />
+    {pills && total > 0 && <TagPills pills={pills} total={total} active={tag} />}
+    <p class="visually-hidden" id="status" role="status"></p>
+    <div id="notice" class="notice" hidden></div>
+    {
+      empty ? (
+        tag ? (
+          <ListStates kind="empty-tag" name={tagName} />
+        ) : (
+          <ListStates kind="empty" />
+        )
+      ) : (
+        <>
+          <ol
+            class="index"
+            id="list"
+            role="list"
+            data-api={apiBase}
+            data-page={page}
+            data-total-pages={totalPages}
+            data-limit={limit}
+            data-tag={tag || undefined}
+          >
+            <PostRows posts={posts} />
+          </ol>
+          <ListStates kind="footer" last={last} />
+          {!last && <OlderLink href={`?page=${page + 1}`} />}
+        </>
+      )
+    }
+  </div>
+</div>
+
+<script>
+  import "../../scripts/list.ts";
+</script>

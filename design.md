@@ -91,7 +91,7 @@ All colours are OKLCH tokens in `tokens.css`. There are two palettes. Nothing el
 - A heading, then a search box and tag pills (All, then each tag with its post count). A tag with no published post has no pill.
 - Post rows look like the home page rows: date, title, description, reading time. Drafts are not shown.
 - Infinite scroll: near the end of the list, 3 skeleton rows appear, then the next posts. At the end, one line: "That is every post." If a load fails: "Couldn't load more posts" and a Try again key.
-- Search filters as you type, with no artificial delay. Skeleton rows show only while the post list is still loading. No match: one line and a Clear key. Search unavailable: one line and a Try again key, and no pills.
+- Search is fuzzy (it forgives small typos) and filters as you type, with no artificial delay. Skeleton rows show only while the post list is still loading. No match: one line and a Clear key. Search unavailable: one line and a Try again key. The pills stay, because they are links to each tag's page.
 - While a search or a tag is active, scrolling does not load more posts. The matches come from the full list. Clearing the filter brings back the list as it was.
 
 ### Blog post

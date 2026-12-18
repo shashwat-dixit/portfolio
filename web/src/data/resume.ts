@@ -1,7 +1,129 @@
-import { Icons } from "@/components/icons";
-import { House, Library } from "lucide-react";
+export interface Post {
+  title: string;
+  href: string;
+}
 
-export const DATA = {
+export interface Figure {
+  num: string;
+  title: string;
+  line: string;
+  where: string;
+  post?: Post;
+}
+
+export interface SkillItem {
+  name: string;
+  /** Sprite symbol key: `#i-{icon}` in LogoSprite.astro. */
+  icon: string;
+}
+
+export interface SkillGroup {
+  name: string;
+  items: SkillItem[];
+}
+
+export interface Social {
+  name: string;
+  url: string;
+  /** Sprite symbol key, when the sprite has one. */
+  icon?: string;
+}
+
+export interface Work {
+  id: string;
+  company: string;
+  href: string;
+  location: string;
+  title: string;
+  start: string;
+  end?: string;
+  startDate: string;
+  endDate?: string;
+  bullets: string[];
+}
+
+export interface Education {
+  school: string;
+  href: string;
+  degree: string;
+  start: string;
+  end: string;
+}
+
+export interface ProjectLink {
+  type: string;
+  href: string;
+}
+
+export interface Project {
+  title: string;
+  href: string;
+  dates: string;
+  active: boolean;
+  description: string;
+  technologies: string[];
+  links: ProjectLink[];
+  image: string;
+  video: string;
+}
+
+export interface Shipped {
+  label: string;
+  company: string;
+  href: string;
+  role: string;
+  shipped: string[];
+  moreLabel: string;
+  moreHref: string;
+}
+
+export interface Fact {
+  label: string;
+  word: string;
+  href?: string;
+  line: string;
+}
+
+export interface ResumeData {
+  name: string;
+  location: string;
+  description: string;
+  summary: string;
+  avatarUrl: string;
+  ogImage: string;
+  hero: { greeting: string; name: string; lead: string; extra: string };
+  now: {
+    label: string;
+    company: string;
+    href: string;
+    role: string;
+    since: string;
+    shippedLabel: string;
+    shipped: string[];
+    moreLabel: string;
+    moreHref: string;
+  };
+  about: {
+    location: Fact;
+    before: Shipped;
+    degree: Fact;
+    research: Fact;
+  };
+  statement: string;
+  figures: { heading: string; lead: string; items: Figure[] };
+  writing: { heading: string; allLabel: string; allHref: string; emptyLine: string };
+  skillGroups: SkillGroup[];
+  footer: { heading: string; line: string; callLabel: string; callHref: string };
+  contact: {
+    email: string;
+    social: { GitHub: Social; LinkedIn: Social; Twitter: Social; email: Social };
+  };
+  work: Work[];
+  education: Education[];
+  projects: Project[];
+}
+
+export const DATA: ResumeData = {
   name: "Shashwat Dixit",
   location: "Bengaluru, India",
   description:
@@ -184,36 +306,27 @@ export const DATA = {
     callLabel: "Book a call",
     callHref: "https://cal.com/shashwatdixit/meeting",
   },
-  navbar: [
-    { href: "/", icon: House, label: "Home" },
-    { href: "/blog", icon: Library, label: "Blog" },
-  ],
   contact: {
     email: "shashwatmain@gmail.com",
     social: {
       GitHub: {
         name: "GitHub",
         url: "https://github.com/shashwat-dixit",
-        icon: Icons.github,
-        navbar: true,
+        icon: "github",
       },
       LinkedIn: {
         name: "LinkedIn",
         url: "https://linkedin.com/in/dixitshashwat",
-        icon: Icons.linkedin,
-        navbar: true,
+        icon: "linkedin",
       },
       Twitter: {
         name: "X",
         url: "https://x.com/shashwatmain",
-        icon: Icons.x,
-        navbar: true,
+        icon: "x",
       },
       email: {
         name: "Send Email",
         url: "mailto:shashwatmain@gmail.com",
-        icon: Icons.email,
-        navbar: true,
       },
     },
   },
@@ -301,7 +414,6 @@ export const DATA = {
         {
           type: "Source",
           href: "https://github.com/shashwat-dixit/jamin",
-          icon: <Icons.github className="size-3" />,
         },
       ],
       image: "",
@@ -325,7 +437,6 @@ export const DATA = {
         {
           type: "Source",
           href: "https://github.com/shashwat-dixit/zort",
-          icon: <Icons.github className="size-3" />,
         },
       ],
       image: "",
@@ -367,11 +478,10 @@ export const DATA = {
         {
           type: "Source",
           href: "https://github.com/shashwat-dixit/code-compete",
-          icon: <Icons.github className="size-3" />,
         },
       ],
       image: "",
       video: "",
     },
   ],
-} as const;
+};

@@ -1,83 +1,63 @@
 ---
-import Layout from "@/layouts/Layout.astro";
-import BlogList from "@/components/BlogList";
-import BlogSearch from "@/components/BlogSearch";
-import TagList from "@/components/TagList";
-import { getPosts, getTags } from "@/lib/api";
+import SiteLayout from "@/layouts/SiteLayout.astro";
+import BlogHeader from "@/components/blog/BlogHeader.astro";
+import BlogListView from "@/components/blog/BlogListView.astro";
+import ListStates from "@/components/blog/ListStates.astro";
+import { buildPills } from "@/components/blog/pills";
+import { allPostsWithin, getPosts } from "@/lib/api";
+import { tagHref } from "@/lib/tags";
 import { CONFIG } from "@/data/config";
-import { BLOG_INDEX_OG_PATH } from "@/lib/og";
 
-const tag = Astro.url.searchParams.get("tag") || "";
+// Old links: /blog?tag=x is now the tag page (D2b).
+const oldTag = Astro.url.searchParams.get("tag");
+if (oldTag) return Astro.redirect(tagHref(oldTag), 301);
+
+const rawPage = Number(Astro.url.searchParams.get("page"));
+const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
 const limit = CONFIG.blog.postsPerPage;
 
-let posts: any[] = [];
-let pagination: { page: number; limit: number; total: number; totalPages: number } = {
-  page: 1,
-  limit,
-  total: 0,
-  totalPages: 0,
-};
-let tags: any[] = [];
-let error = false;
+// The posts are required. The full list (for the pills) is optional and capped at 3 s (D6).
+const [postsResult, allResult] = await Promise.allSettled([getPosts({ page, limit }), allPostsWithin(3000)]);
 
-try {
-  const [postsResp, tagsResp] = await Promise.all([
-    getPosts({ page: 1, limit, tag: tag || undefined, includeDrafts: true }),
-    getTags(),
-  ]);
-  posts = postsResp.posts;
-  pagination = postsResp.pagination;
-  tags = tagsResp.tags;
-} catch (e) {
-  console.error("Failed to fetch blog data:", e);
-  error = true;
+if (postsResult.status === "rejected") {
+  console.error("Failed to fetch blog posts:", postsResult.reason);
+  Astro.response.status = 503;
+} else if (postsResult.value.posts.length === 0 && page > 1) {
+  return Astro.redirect("/blog");
 }
+
+const ok = postsResult.status === "fulfilled" ? postsResult.value : null;
+const published = allResult.status === "fulfilled" ? allResult.value.filter((p) => p.status !== "draft") : null;
+if (allResult.status === "rejected") console.error("Failed to fetch the full post list for pills:", allResult.reason);
 ---
 
-<Layout
+<SiteLayout
   title="Blog"
-  description="Thoughts on software development, life, and more."
-  image={BLOG_INDEX_OG_PATH}
+  description="Notes from the backend: what I shipped, what broke and what I would change."
   ogTitle="Blog"
+  image="/og/blog.png"
   markdownURL={`${CONFIG.site.url}/blog.md`}
+  navCurrent="blog"
+  showHome
 >
-  {error ? (
-    <section class="flex flex-col items-center justify-center min-h-[60vh] text-center gap-6">
-      <div class="flex flex-col gap-2">
-        <h1 class="text-3xl font-bold tracking-tight">Blog Unavailable</h1>
-        <p class="text-muted-foreground max-w-md">
-          Unable to load posts. Please try again later.
-        </p>
-      </div>
-      <a
-        href="/"
-        class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors border border-border rounded-lg px-4 py-2"
-      >
-        Back to Home
-      </a>
-    </section>
-  ) : (
-    <div class="flex flex-col gap-8">
-      <BlogSearch client:load />
-      {tags.length > 0 && <TagList client:load tags={tags} activeTag={tag} />}
-      <BlogList
-        client:load
-        posts={posts.map(p => ({
-          id: p.slug,
-          title: p.title,
-          publishedAt: p.status === "draft" ? "Coming Soon" : new Date(p.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
-          isDraft: p.status === "draft",
-        }))}
-        allPostsCount={pagination.total}
-        pagination={{
-          page: pagination.page,
-          totalPages: pagination.totalPages,
-          hasNextPage: pagination.page < pagination.totalPages,
-          hasPreviousPage: pagination.page > 1,
-        }}
-        pageSize={limit}
-        tag={tag || undefined}
+  {
+    ok ? (
+      <BlogListView
+        posts={ok.posts}
+        page={ok.pagination.page}
+        totalPages={ok.pagination.totalPages}
+        limit={limit}
+        apiBase={CONFIG.api.baseUrl}
+        pills={published ? buildPills(published) : null}
+        total={published ? published.length : 0}
       />
-    </div>
-  )}
-</Layout>
+    ) : (
+      <div class="blogmain">
+        <div class="container">
+          <BlogHeader search={false} />
+          <ListStates kind="unavailable" />
+        </div>
+      </div>
+    )
+  }
+</SiteLayout>

@@ -1,0 +1,49 @@
+---
+// The states around the list: the unavailable block, the empty tag line, and the footer
+// (end line, scroll error, sentinel) that list.ts drives.
+interface Props {
+  kind: "unavailable" | "empty" | "empty-tag" | "footer";
+  /** the tag's display name, for "empty-tag" */
+  name?: string;
+  /** "footer": no more pages */
+  last?: boolean;
+}
+
+const { kind, name = "", last = true } = Astro.props;
+---
+
+{
+  kind === "unavailable" && (
+    <div class="notice">
+      <p class="notice__text">The blog is unavailable</p>
+      <a class="btn btn--sm" href="/">Back to home</a>
+    </div>
+  )
+}
+{
+  kind === "empty" && (
+    <div class="notice">
+      <p class="notice__text">No posts yet.</p>
+    </div>
+  )
+}
+{
+  kind === "empty-tag" && (
+    <div class="notice">
+      <p class="notice__text">No posts tagged “{name}”.</p>
+      <a class="btn btn--sm" href="/blog">All posts</a>
+    </div>
+  )
+}
+{
+  kind === "footer" && (
+    <div class="more" id="more">
+      <p class="more__end" id="end" hidden={!last}>That is every post.</p>
+      <div class="notice" id="loaderror" hidden>
+        <p class="notice__text">Couldn’t load more posts</p>
+        <button type="button" class="btn btn--sm" id="retry">Try again</button>
+      </div>
+      <div class="sentinel" id="sentinel" aria-hidden="true" hidden={last}></div>
+    </div>
+  )
+}

@@ -1,0 +1,29 @@
+---
+import { tagHref } from "@/lib/tags";
+
+interface Props {
+  tags: string[];
+  /** head: under the title (under 1100px). side: top of the right column (from 1100px). */
+  variant: "head" | "side";
+}
+
+const { tags, variant } = Astro.props;
+const labelId = `topics-${variant}-label`;
+---
+
+{
+  tags.length > 0 && (
+    <div class={`topics topics--${variant}`}>
+      <p class="topics__label" id={labelId}>Topics</p>
+      <ul class={`tags tags--${variant}`} role="list" aria-labelledby={labelId}>
+        {tags.map((name) => (
+          <li>
+            <a class="tag" href={tagHref(name)}>
+              {name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

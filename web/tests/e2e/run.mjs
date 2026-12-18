@@ -1,7 +1,9 @@
-// Runs the e2e suite: mock API, build, preview, home.mjs. Run from web/: node tests/e2e/run.mjs [--no-build]
+// Runs the e2e suite: mock API, build, preview, then home.mjs, blog.mjs and post.mjs (when it exists).
+// Run from web/: node tests/e2e/run.mjs [--no-build]
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.resolve(here, '../..');
@@ -38,8 +40,15 @@ try {
   // the server island reads the API at request time, so preview needs the same URL
   run('./node_modules/.bin/astro', ['preview', '--port', '4321'], { env: { ...process.env, PUBLIC_API_URL: MOCK } });
   await Promise.all([waitFor(`${MOCK}/api/tags`), waitFor(SITE)]);
-  const t = run('node', [path.join(here, 'home.mjs')], { env: { ...process.env, BASE_URL: SITE, MOCK_URL: MOCK } });
-  code = await exited(t);
+  // every suite runs, even after one fails; the exit code is non-zero if any failed
+  code = 0;
+  for (const suite of ['home.mjs', 'blog.mjs', 'post.mjs']) {
+    if (!existsSync(path.join(here, suite))) continue;
+    console.log(`\n=== ${suite} ===`);
+    const t = run('node', [path.join(here, suite)], { env: { ...process.env, BASE_URL: SITE, MOCK_URL: MOCK } });
+    const c = await exited(t);
+    if (c !== 0) { console.error(`${suite} failed (${c})`); code = 1; }
+  }
 } catch (e) {
   console.error(String(e.message || e));
 } finally {

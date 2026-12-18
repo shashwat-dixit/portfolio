@@ -54,6 +54,7 @@ async function fetchAPI<T>(path: string): Promise<T> {
   const url = `${BASE_URL}${path}`;
   const res = await fetch(url, {
     headers: { "Accept": "application/json" },
+    signal: AbortSignal.timeout(5000),
   });
 
   if (!res.ok) {
@@ -97,4 +98,13 @@ export async function getAllPosts(): Promise<PostSummary[]> {
   } while (page <= totalPages);
 
   return posts;
+}
+
+/** `getAllPosts()` with a cap, so an optional list (pills, previous and next) never holds the page (D6). */
+export function allPostsWithin(ms: number): Promise<PostSummary[]> {
+  let timer: ReturnType<typeof setTimeout>;
+  const cap = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`getAllPosts exceeded ${ms} ms`)), ms);
+  });
+  return Promise.race([getAllPosts(), cap]).finally(() => clearTimeout(timer));
 }

@@ -448,3 +448,12 @@ a.lead__more:hover { background: none; color: inherit; }
    Hover or focus drops it at once so the marker can slide; leaving brings it back after the 380ms slide. */
 .navpill a.is-lit { transition: color var(--dur-short) var(--ease-out), background-color 0s; }
 .navpill:not(:hover):not(:focus-within) a.is-lit { background-color: var(--color-ink); transition: color var(--dur-short) var(--ease-out), background-color 0s 380ms; }
+
+/* 404 */
+.notfound { padding-block: var(--space-3xl) var(--section-gap); }
+.notfound__code { max-width: none; font-size: clamp(7rem, 24vw, 16rem); font-weight: var(--display-weight); line-height: 0.9; letter-spacing: -0.06em; margin-bottom: var(--space-lg); }
+.notfound .lead { margin-bottom: var(--space-xl); }
+.notfound__keys { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+@media (max-width: 40rem) {
+  .notfound { padding-top: var(--space-2xl); }
+}

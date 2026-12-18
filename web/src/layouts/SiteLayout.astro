@@ -12,15 +12,41 @@ interface Props {
   description?: string;
   image?: string;
   markdownURL?: string;
+  canonicalURL?: string;
+  ogTitle?: string;
+  ogType?: string;
+  publishedTime?: string;
+  navCurrent?: "blog";
+  showHome?: boolean;
 }
 
-const { title, description, image, markdownURL } = Astro.props;
+const {
+  title,
+  description,
+  image,
+  markdownURL,
+  canonicalURL,
+  ogTitle,
+  ogType,
+  publishedTime,
+  navCurrent,
+  showHome,
+} = Astro.props;
 const lang = CONFIG.site.locale.split("_")[0];
 ---
 
 <html lang={lang}>
   <head>
-    <SeoHead title={title} description={description} image={image} markdownURL={markdownURL} />
+    <SeoHead
+      title={title}
+      description={description}
+      image={image}
+      markdownURL={markdownURL}
+      canonicalURL={canonicalURL}
+      ogTitle={ogTitle}
+      ogType={ogType}
+      publishedTime={publishedTime}
+    />
     <!-- Before first paint: mark JS as available and apply the stored (or system) theme. The old blog layout reads .dark. -->
     <script is:inline>
       (function () {
@@ -38,7 +64,7 @@ const lang = CONFIG.site.locale.split("_")[0];
   </head>
   <body>
     <LogoSprite />
-    <Topbar />
+    <Topbar current={navCurrent} showHome={showHome} />
     <main><slot /></main>
     <Footer />
     <ThemeKey variant="float" />

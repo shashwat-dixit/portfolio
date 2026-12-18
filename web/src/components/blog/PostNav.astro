@@ -1,0 +1,40 @@
+---
+import type { PostSummary } from "@/lib/api";
+import { formatMonthYear, isoDate } from "@/lib/dates";
+
+interface Props {
+  /** The next older post: "Previous post". */
+  older?: PostSummary;
+  /** The next newer post: "Next post". */
+  newer?: PostSummary;
+}
+
+const { older, newer } = Astro.props;
+const sides = [
+  { dir: "Previous", post: older },
+  { dir: "Next", post: newer },
+];
+---
+
+{
+  (older || newer) && (
+    <nav aria-label="Previous and next posts">
+      <ul class="cells adjacent" role="list">
+        {sides.map(({ dir, post }) =>
+          post ? (
+            <li class="cell">
+              <a class="adj" href={`/blog/${encodeURIComponent(post.slug)}`}>
+                <span class="adj__dir">
+                  {dir} post · <time class="num" datetime={isoDate(post.date)}>{formatMonthYear(post.date)}</time>
+                </span>
+                <span class="adj__title">{post.title}</span>
+              </a>
+            </li>
+          ) : (
+            <li class="cell cell--empty" aria-hidden="true" />
+          ),
+        )}
+      </ul>
+    </nav>
+  )
+}
