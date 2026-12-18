@@ -41,9 +41,11 @@ const layout = () => {
 };
 
 const t0 = Date.now();
+let launched = 0;
 for (const en of engines) {
   let browser;
   try { browser = await ENGINE[en].launch(); } catch (e) { console.log(`SKIPPED ${en}: ${String(e.message).split('\n')[0]}`); continue; }
+  launched++;
   const fresh = async (opts = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...HUMAN, ...opts });
     const events = await routePosthog(ctx, opts.route);
@@ -168,6 +170,7 @@ for (const en of engines) {
   }
   await browser.close();
 }
+if (!launched) note('engines', 'no browser engine could launch');
 
 console.log(`\nanalytics e2e: ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 if (issues.length) { console.log(issues.join('\n')); process.exit(1); }
