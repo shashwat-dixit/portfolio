@@ -56,7 +56,7 @@ const overlap = async (pg) => pg.evaluate(async () => {
   const H = document.documentElement.scrollHeight; document.documentElement.style.scrollBehavior = 'auto';
   for (let y = 0; y < H; y += Math.round(innerHeight * 0.7)) {
     scrollTo({ top: y, behavior: 'instant' }); await new Promise((res) => setTimeout(res, 700));
-    const bar = document.querySelector('.topbar'); const solid = getComputedStyle(bar).backgroundColor !== 'rgba(0, 0, 0, 0)';
+    const bar = document.querySelector('.topbar'); const bs = getComputedStyle(bar); const solid = bs.backgroundColor !== 'rgba(0, 0, 0, 0)' || bs.backgroundImage !== 'none'; // a glass bar counts: the keys sit on it, not on content
     for (const sel of ['.mode--float', '.totop', '.barmode']) {
       const el = document.querySelector(sel); if (!vis(el)) continue; if ((sel !== '.mode--float') && solid) continue; // sits on a solid bar
       const b = el.getBoundingClientRect();
