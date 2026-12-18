@@ -6,6 +6,8 @@ import LogoSprite from "@/components/site/LogoSprite.astro";
 import Topbar from "@/components/site/Topbar.astro";
 import Footer from "@/components/site/Footer.astro";
 import ThemeKey from "@/components/site/ThemeKey.astro";
+import Analytics from "@/components/site/Analytics.astro";
+import ConsentBanner from "@/components/site/ConsentBanner.astro";
 
 interface Props {
   title?: string;
@@ -21,6 +23,7 @@ const lang = CONFIG.site.locale.split("_")[0];
 <html lang={lang}>
   <head>
     <SeoHead title={title} description={description} image={image} markdownURL={markdownURL} />
+    <Analytics />
     <!-- Before first paint: mark JS as available and apply the stored (or system) theme. The old blog layout reads .dark. -->
     <script is:inline>
       (function () {
@@ -42,9 +45,11 @@ const lang = CONFIG.site.locale.split("_")[0];
     <main><slot /></main>
     <Footer />
     <ThemeKey variant="float" />
+    <ConsentBanner />
     <script>
       import "../scripts/nav.ts";
       import "../scripts/theme.ts";
+      import "../scripts/consent.ts";
     </script>
   </body>
 </html>

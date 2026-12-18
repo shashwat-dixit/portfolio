@@ -1,5 +1,7 @@
 // Theme keys. The head script applies the stored theme before paint; this handles the press.
 
+import { track } from "../lib/analytics";
+
 const root = document.documentElement;
 const buttons = document.querySelectorAll<HTMLButtonElement>(".mode");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -27,6 +29,7 @@ const apply = (night: boolean): void => {
 buttons.forEach((btn) =>
   btn.addEventListener("click", () => {
     const next = !isNight();
+    track("theme_changed", { to: next ? "dark" : "light" });
     if (!document.startViewTransition || calm.matches) {
       apply(next);
       return;

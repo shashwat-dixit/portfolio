@@ -12,10 +12,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG PUBLIC_API_URL
 ARG PUBLIC_POSTHOG_KEY
-ARG PUBLIC_POSTHOG_HOST
 ENV PUBLIC_API_URL=${PUBLIC_API_URL}
 ENV PUBLIC_POSTHOG_KEY=${PUBLIC_POSTHOG_KEY}
-ENV PUBLIC_POSTHOG_HOST=${PUBLIC_POSTHOG_HOST}
 # Fixed key for server-island props (D4b). Astro reads ASTRO_KEY at build time and treats an
 # empty value as unset, but unset it explicitly so an empty build arg is never exported.
 ARG ASTRO_KEY
