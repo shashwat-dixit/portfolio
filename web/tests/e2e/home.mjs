@@ -1,4 +1,4 @@
-// Home page e2e: layout, nav, theme, a11y and the latest-posts server island, against BASE_URL.
+// Home page e2e: layout, nav, theme, a11y, the 404 page and the latest-posts server island, against BASE_URL.
 // Needs the mock API (MOCK_URL) for the island checks. Run via tests/e2e/run.mjs.
 import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -183,6 +183,35 @@ else {
     if (ids.length) note('html', `duplicate ids: ${ids.join(', ')}`);
     const noAlt = await pg.evaluate(() => [...document.querySelectorAll('img:not([alt])')].length); if (noAlt) note('html', `${noAlt} images without alt`);
     const unnamed = await pg.evaluate(() => [...document.querySelectorAll('a, button')].filter((e) => !(e.textContent.trim() || e.getAttribute('aria-label'))).length); if (unnamed) note('html', `${unnamed} links/buttons without a name`);
+    await pg.close();
+  }
+
+  // 404 page: an unknown path returns 404 and renders the site's own page (nav, both keys), no console errors
+  {
+    const pg = await browser.newPage();
+    const target = new URL('does-not-exist', url).href;
+    // the browser logs the document's own 404 status; any other console error counts
+    const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => m.type() === 'error' && m.location().url !== target && errs.push(m.text()));
+    const res = await pg.goto(target); await pg.waitForTimeout(500);
+    if (res.status() !== 404) note('404', `status ${res.status()}, expected 404`);
+    const nf = await pg.evaluate(() => ({
+      title: document.title,
+      code: document.querySelector('.notfound__code')?.textContent.replace(/\s+/g, ' ').trim() ?? null,
+      lead: document.querySelector('.notfound .lead')?.textContent.trim() ?? null,
+      nav: !!document.querySelector('.navpill'),
+      home: document.querySelector('.notfound__keys a.btn--ink')?.getAttribute('href') ?? null,
+      homeText: document.querySelector('.notfound__keys a.btn--ink')?.textContent.trim() ?? null,
+      blog: [...document.querySelectorAll('.notfound__keys a.btn:not(.btn--ink)')].map((a) => a.getAttribute('href') + ':' + a.textContent.trim()),
+      navHome: !!document.querySelector('.navpill__home'),
+    }));
+    if (!/Page not found/.test(nf.title)) note('404', `title "${nf.title}"`);
+    if (!nf.code?.startsWith('404')) note('404', `big code missing: ${nf.code}`);
+    if (nf.lead !== 'This page does not exist or has moved.') note('404', `line: ${nf.lead}`);
+    if (!nf.nav || !nf.navHome) note('404', `nav missing ${JSON.stringify({ nav: nf.nav, home: nf.navHome })}`);
+    if (nf.home !== '/' || nf.homeText !== 'Home') note('404', `Home key: ${nf.home} ${nf.homeText}`);
+    if (nf.blog.join() !== '/blog:Blog') note('404', `Blog key: ${nf.blog}`);
+    for (const m of await pg.evaluate(audit)) note('404', m);
+    if (errs.length) note('404', `console errors: ${errs.join(' ; ').slice(0, 200)}`);
     await pg.close();
   }
 

@@ -1,0 +1,21 @@
+---
+// The page heading and, when search can run, the search box (it needs script, so CSS hides it without the `js` class).
+interface Props {
+  search?: boolean;
+  label?: string;
+}
+
+const { search = true, label = "Search posts by title, description or tag" } = Astro.props;
+---
+
+<div class="blog-head">
+  <h1>Blog</h1>
+  {
+    search && (
+      <div class="search">
+        <label class="visually-hidden" for="q">{label}</label>
+        <input class="search__input" id="q" type="search" placeholder="Search posts" autocomplete="off" enterkeyhint="search" />
+      </div>
+    )
+  }
+</div>

@@ -1,0 +1,35 @@
+/* Post body rules beyond blog.css: what goldmark and chroma emit that the prototype's sample body did not have.
+   Table and code scroll inside their own box. Images never pass the column. */
+
+.prose { min-width: 0; overflow-wrap: break-word; }
+
+/* tables arrive wrapped in .tablewrap by the server (src/lib/tables.ts); blog.css styles the scroll box */
+
+/* images from the backend have no wrapper, no size and any shape: natural size, never wider than the column */
+.prose :not(figure) > img { width: auto; max-width: 100%; height: auto; aspect-ratio: auto; object-fit: initial; }
+.prose iframe, .prose video { max-width: 100%; }
+
+/* nested and loose lists, quotes with more than one paragraph */
+.prose li > ul, .prose li > ol { margin-top: var(--space-xs); }
+.prose li > p + *, .prose li > * + p { margin-top: var(--space-xs); }
+.prose blockquote > * + * { margin-top: var(--space-sm); }
+.prose blockquote { overflow-wrap: break-word; }
+.prose hr { margin-block: var(--space-xl); border: 0; border-top: var(--rule-bar) solid var(--color-rule); }
+.prose h4, .prose h5, .prose h6 { margin-top: var(--space-lg); font-size: var(--text-md); font-weight: 700; line-height: 1.3; }
+.prose strong { font-weight: 700; }
+
+/* code: goldmark writes pre.chroma > code > span.line > span.cl, with the newline inside span.cl */
+.prose pre.chroma { max-width: 100%; white-space: pre; }
+.prose pre.chroma code { display: block; width: max-content; min-width: 100%; }
+/* chroma classes beyond blog.css; colours come from the same theme variables */
+.chroma .nc, .chroma .nn, .chroma .ne, .chroma .no { color: var(--code-type); }
+.chroma .nt { color: var(--code-keyword); }
+.chroma .na, .chroma .nd, .chroma .nl { color: var(--code-function); }
+.chroma .nv, .chroma .vc, .chroma .vg, .chroma .vi, .chroma .ni { color: var(--code-text); }
+.chroma .sd, .chroma .sh, .chroma .si, .chroma .sr, .chroma .ss, .chroma .sx, .chroma .dl { color: var(--code-string); }
+.chroma .cpf { color: var(--code-comment); font-style: italic; }
+.chroma .mb, .chroma .mo, .chroma .il { color: var(--code-number); }
+
+@media (max-width: 40rem) {
+  .prose h4, .prose h5, .prose h6 { margin-top: var(--space-md); }
+}

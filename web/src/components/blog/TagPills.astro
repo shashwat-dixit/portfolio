@@ -1,0 +1,34 @@
+---
+// "All N" first, then one pill per tag. Every pill is a link, so the pills work without script (D2b).
+// `data-tag` carries the slug (empty for All); list.ts filters in place on /blog and lets tag pages navigate.
+import { tagHref } from "@/lib/tags";
+import type { Pill } from "./pills";
+
+interface Props {
+  pills: Pill[];
+  total: number;
+  /** slug of the tag page, or "" on /blog */
+  active?: string;
+}
+
+const { pills, total, active = "" } = Astro.props;
+---
+
+<div class="blog-tools" id="tools">
+  <ul class="pills" id="pills" role="list" aria-label="Filter by tag">
+    <li>
+      <a class="btn btn--sm pill" href="/blog" data-tag="" aria-current={active === "" ? "page" : undefined}>
+        All <span class="pill__n">{total}</span>
+      </a>
+    </li>
+    {
+      pills.map((pill) => (
+        <li>
+          <a class="btn btn--sm pill" href={tagHref(pill.slug)} data-tag={pill.slug} aria-current={active === pill.slug ? "page" : undefined}>
+            {pill.name} <span class="pill__n">{pill.count}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>

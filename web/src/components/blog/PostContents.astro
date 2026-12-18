@@ -1,0 +1,54 @@
+---
+import type { TocItem } from "@/lib/toc";
+
+interface Props {
+  items: TocItem[];
+}
+
+const { items } = Astro.props;
+
+// An h2 with the h3 headings that follow it. An h3 before any h2 stands on its own.
+const groups: { head: TocItem; subs: TocItem[] }[] = [];
+for (const item of items) {
+  const last = groups[groups.length - 1];
+  if (item.level === 3 && last) last.subs.push(item);
+  else groups.push({ head: item, subs: [] });
+}
+---
+
+{
+  items.length > 0 && (
+    <>
+      <details class="toc" id="toc" open>
+        <summary>On this page</summary>
+        <ol class="toc__list" role="list">
+          {groups.map(({ head, subs }) => (
+            <li>
+              <a class="toc__link" href={`#${head.id}`}>
+                {head.text}
+              </a>
+              {subs.length > 0 && (
+                <ol role="list">
+                  {subs.map((sub) => (
+                    <li>
+                      <a class="toc__link toc__link--sub" href={`#${sub.id}`}>
+                        {sub.text}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      </details>
+      {/* Closed under 1100px before first paint, so the block does not jump when post.ts runs. */}
+      <script is:inline>
+        (function () {
+          var d = document.getElementById("toc");
+          if (d && !matchMedia("(min-width: 1100px)").matches) d.open = false;
+        })();
+      </script>
+    </>
+  )
+}

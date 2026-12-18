@@ -252,3 +252,15 @@ a.post__back:hover { background: none; color: inherit; }
   .skel .index__line .skel__bar:nth-child(3) { display: none; }
   .notice { padding-block: var(--space-md); }
 }
+
+/* list page additions */
+/* the pills are links in the HTML, so they show without script */
+.blog-tools { display: block; }
+.js .older-link { display: none; }
+.older-link { margin-top: var(--space-lg); }
+/* the filtered or current tag: a key sunk into its edge, same look as the pressed pill */
+.btn.pill[aria-current], .btn.pill[aria-current]:hover {
+  --btn-bg: var(--color-accent-soft);
+  transform: translateY(var(--btn-depth));
+  box-shadow: 0 0 0 0 var(--btn-edge), 0 3px 6px -3px var(--color-shadow);
+}

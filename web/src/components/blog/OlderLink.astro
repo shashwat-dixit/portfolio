@@ -1,0 +1,11 @@
+---
+// Without script there is no infinite scroll, so a plain link pages through the list on the server (D14).
+// The `js` class hides it (blog.css), so readers with script see only the scroll.
+interface Props {
+  href: string;
+}
+
+const { href } = Astro.props;
+---
+
+<p class="older-link"><a class="btn btn--sm" href={href} rel="next">Older posts</a></p>

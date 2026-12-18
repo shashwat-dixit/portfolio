@@ -1,80 +1,77 @@
 ---
-import Layout from "@/layouts/Layout.astro";
-import BlogList from "@/components/BlogList";
-import TagList from "@/components/TagList";
-import { getPosts, getTags } from "@/lib/api";
+import SiteLayout from "@/layouts/SiteLayout.astro";
+import BlogHeader from "@/components/blog/BlogHeader.astro";
+import BlogListView from "@/components/blog/BlogListView.astro";
+import ListStates from "@/components/blog/ListStates.astro";
+import { allPostsWithin, buildPills } from "@/components/blog/pills";
+import { getPosts } from "@/lib/api";
+import { slugify } from "@/lib/tags";
 import { CONFIG } from "@/data/config";
 import { blogOgImagePath } from "@/lib/og";
 
-const { tag } = Astro.params;
+// Astro leaves "%2F" encoded in a param ("ci%2Fcd" for the tag "CI/CD"), so decode it first.
+const decode = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+const slug = slugify(decode(Astro.params.tag ?? ""));
+if (!slug) return Astro.redirect("/blog");
 
-if (!tag) {
-  return Astro.redirect("/blog");
-}
-
+const rawPage = Number(Astro.url.searchParams.get("page"));
+const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
 const limit = CONFIG.blog.postsPerPage;
 
-let posts: any[] = [];
-let pagination: { page: number; limit: number; total: number; totalPages: number } = {
-  page: 1,
-  limit,
-  total: 0,
-  totalPages: 0,
-};
-let tags: any[] = [];
+const [postsResult, allResult] = await Promise.allSettled([getPosts({ tag: slug, page, limit }), allPostsWithin(3000)]);
 
-try {
-  const [postsResp, tagsResp] = await Promise.all([
-    getPosts({ page: 1, limit, tag, includeDrafts: true }),
-    getTags(),
-  ]);
-  posts = postsResp.posts;
-  pagination = postsResp.pagination;
-  tags = tagsResp.tags;
-} catch (e) {
-  console.error("Failed to fetch blog data:", e);
+if (postsResult.status === "rejected") {
+  console.error(`Failed to fetch posts for tag "${slug}":`, postsResult.reason);
+  Astro.response.status = 503;
+} else if (postsResult.value.posts.length === 0 && page > 1) {
+  return Astro.redirect(Astro.url.pathname);
 }
 
-const tagName = tags.find(t => t.slug === tag)?.name || tag;
+const ok = postsResult.status === "fulfilled" ? postsResult.value : null;
+const published = allResult.status === "fulfilled" ? allResult.value.filter((p) => p.status !== "draft") : null;
+if (allResult.status === "rejected") console.error("Failed to fetch the full post list for pills:", allResult.reason);
+const pills = published ? buildPills(published) : null;
+
+// The pill's display name when the tag is known ("System Design"), else the slug.
+const name = pills?.find((p) => p.slug === slug)?.name ?? slug;
+const title = `Posts tagged ${name}`;
+const description = `Blog posts tagged with ${name}`;
 ---
 
-<Layout
-  title={`Posts tagged "${tagName}"`}
-  description={`Blog posts tagged with ${tagName}`}
-  image={blogOgImagePath(`Posts tagged "${tagName}"`, `Blog posts tagged with ${tagName}`)}
-  ogTitle={`Posts tagged "${tagName}"`}
+<SiteLayout
+  title={title}
+  description={description}
+  ogTitle={title}
+  image={blogOgImagePath(title, description)}
+  navCurrent="blog"
+  showHome
 >
-  <div class="flex flex-col gap-8">
-    <div class="flex flex-col gap-2">
-      <a
-        href="/blog"
-        class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        All posts
-      </a>
-      <h1 class="text-2xl font-bold tracking-tight">
-        Tagged: <span class="text-muted-foreground">{tagName}</span>
-      </h1>
-    </div>
-    {tags.length > 0 && <TagList client:load tags={tags} activeTag={tag} />}
-    <BlogList
-      client:load
-      posts={posts.map(p => ({
-        id: p.slug,
-        title: p.title,
-        publishedAt: p.status === "draft" ? "Coming Soon" : new Date(p.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
-        isDraft: p.status === "draft",
-      }))}
-      allPostsCount={pagination.total}
-      pagination={{
-        page: pagination.page,
-        totalPages: pagination.totalPages,
-        hasNextPage: pagination.page < pagination.totalPages,
-        hasPreviousPage: pagination.page > 1,
-      }}
-      pageSize={limit}
-      tag={tag}
-    />
-  </div>
-</Layout>
+  {
+    ok ? (
+      <BlogListView
+        posts={ok.posts}
+        page={ok.pagination.page}
+        totalPages={ok.pagination.totalPages}
+        limit={limit}
+        apiBase={CONFIG.api.baseUrl}
+        pills={pills}
+        total={published ? published.length : 0}
+        tag={slug}
+        tagName={name}
+      />
+    ) : (
+      <div class="blogmain">
+        <div class="container">
+          <BlogHeader search={false} />
+          <ListStates kind="unavailable" />
+        </div>
+      </div>
+    )
+  }
+</SiteLayout>
