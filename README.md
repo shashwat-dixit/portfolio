@@ -45,17 +45,17 @@ Personal portfolio and blog. Go backend syncs markdown from GitLab, stores in Po
 | **Backend** | Go 1.26, chi router, pgx/v5, go-redis/v9, goldmark |
 | **Database** | PostgreSQL (posts, tags) |
 | **Cache** | Redis (response cache, 7-day TTL, flush on sync) |
-| **Frontend** | Astro 7 with the Node adapter. The home page is static Astro components. The blog pages still use React 19 islands. |
-| **Styling** | Home: plain CSS with OKLCH tokens in `web/src/styles/site/`. Blog: Tailwind CSS v4, shadcn/ui, CVA |
-| **Search** | Fuse.js (client-side fuzzy search) |
+| **Frontend** | Astro 7 with the Node adapter. Static Astro components and small TypeScript scripts. No React and no UI framework. |
+| **Styling** | Plain CSS with OKLCH tokens in `web/src/styles/site/` |
+| **Search** | Fuse.js (client-side fuzzy search, loaded only when the reader searches or filters) |
 | **Content** | Markdown in GitLab repo, parsed by backend |
-| **Fonts** | Home: Libre Franklin 400, 700, 800 (`@fontsource/libre-franklin`). Blog: Outfit, Geist Mono |
-| **Animation** | Home: CSS transitions only, off under reduced motion. Blog: Motion |
+| **Fonts** | Libre Franklin 400, 700, 800 (`@fontsource/libre-franklin`) |
+| **Animation** | CSS transitions only, off under reduced motion |
 | **Theming** | A warm (light) and a night (dark) palette. The choice is stored in `localStorage["theme"]`. A first visit follows the system setting. |
 
 ## Home page
 
-The design system is in [`design.md`](design.md): colours, type, spacing, components, page structure and responsive rules. Every new page follows it. The static prototype in `prototype/` is the reference for the look: `index.html` (home), `blog.html` and `post.html` (the blog, before its port).
+The design system is in [`design.md`](design.md): colours, type, spacing, components, page structure and responsive rules. Every new page follows it. The static prototype in `prototype/` is the reference for the look: `index.html` (home), `blog.html` (blog index) and `post.html` (blog post).
 
 From top to bottom, the home page has:
 
@@ -66,11 +66,35 @@ From top to bottom, the home page has:
 5. Where I've worked (every shipped point), then the projects.
 6. The latest posts, the skills grid (3 x 2 boxes with logos) and the footer.
 
-All of the text comes from `web/src/data/resume.tsx`.
+All of the text comes from `web/src/data/resume.ts`.
 
 - The page is prerendered. Two small scripts run on it: `web/src/scripts/nav.ts` (nav fold, active link) and `web/src/scripts/theme.ts` (theme key).
 - The latest posts come from a server island (`LatestPosts.astro`). It asks the API for 6 posts with a 3 s timeout. Skeleton rows show while it loads. If the API is down, slow or empty, a line points to the blog.
 - Server islands need a fixed `ASTRO_KEY` at build time. Without it, a page opened before a deploy shows the fallback line instead of the posts. See [Deployment](#deployment).
+
+## Blog pages
+
+`/blog`, `/blog/tag/{slug}`, `/blog/{slug}` and the 404 page use the same design and `SiteLayout` as the home page ("Blog pages" in `design.md`).
+
+**Index and tag pages**
+
+- The server renders the first page of posts and the tag pills. A pill counts only published posts and links to its tag page.
+- `web/src/scripts/list.ts` adds fuzzy search, in-place tag filtering on `/blog`, and infinite scroll. Skeleton rows show only while data loads.
+- `/blog?tag=X` is a 301 to `/blog/tag/{slug}`.
+- Without JavaScript, an "Older posts" link pages through `?page=N`. The script hides it once infinite scroll is ready.
+
+**Post page**
+
+- The contents list comes from the h2 and h3 headings, built on the server (`lib/toc.ts`).
+- Wide tables scroll inside their own box (`lib/tables.ts`). Code blocks get a theme for each palette.
+- Many posts open with their description in italics. The header already shows the description, so `lib/post-body.ts` drops that opening when it repeats it.
+- `web/src/scripts/post.ts` runs the reading bar, the resume position, the current heading in the contents list, and share.
+- Previous and next come from the full post list. If that list fails or takes over 3 s, the post renders without them.
+
+**API calls**
+
+- `fetchAPI` (`lib/api.ts`) times out after 5 s.
+- Optional calls (the post list for pills, and previous and next) go through `allPostsWithin()`, capped at 3 s, so they never hold the page.
 
 ## Directory Structure
 
@@ -122,24 +146,17 @@ portfolio/
     ├── tests/e2e/                    # Playwright suites + mock API (see Tests)
     └── src/
         ├── data/
-        │   ├── resume.tsx            # All the site's text: hero, work, figures, skills, projects
+        │   ├── resume.ts             # All the site's text: hero, work, figures, skills, projects
         │   └── config.ts             # Site settings, SEO, API base URL
         ├── components/
         │   ├── site/                 # Home page: Topbar, Hero, About, Figures, Work,
         │   │                         #   Projects, LatestPosts (server island), Skills, Footer
-        │   ├── BlogList.tsx          # Blog pages (React, until the blog port)
-        │   ├── BlogSearch.tsx
-        │   ├── BlogTOC.tsx
-        │   ├── ReadingProgress.tsx
-        │   ├── TagList.tsx
-        │   ├── magicui/
-        │   └── ui/                   # shadcn/ui primitives
-        ├── hooks/
-        │   └── useReadingProgress.ts
+        │   └── blog/                 # Blog: header, pills, rows, list states, Older posts link,
+        │                             #   post header, contents, reading bar, share, previous/next
         ├── layouts/
-        │   ├── SiteLayout.astro      # Home page
-        │   └── Layout.astro          # Blog pages and 404
-        ├── lib/                      # api.ts, og.ts, share.ts, ai-content.ts (+ tests)
+        │   └── SiteLayout.astro      # Every page
+        ├── lib/                      # api, dates, tags, toc, tables, post-body, og, share,
+        │                             #   ai-content (+ *.test.ts)
         ├── middleware.ts             # Markdown for agents (see Testing AI access)
         ├── pages/
         │   ├── index.astro           # Home page (prerendered)
@@ -149,10 +166,10 @@ portfolio/
         │   └── *.md.ts, llms*.txt.ts, robots.txt.ts, sitemap.xml.ts
         ├── scripts/
         │   ├── nav.ts                # Nav fold and active link
-        │   └── theme.ts              # Theme key
-        └── styles/
-            ├── site/                 # tokens, base, site and index CSS for the home page
-            └── global.css            # Tailwind, for the blog pages
+        │   ├── theme.ts              # Theme key
+        │   ├── list.ts               # Blog list: search, tag filter, infinite scroll
+        │   └── post.ts               # Post: reading bar, resume, contents, share
+        └── styles/site/              # tokens, base, site, index, blog and post CSS
 ```
 
 ## Blog Frontmatter Schema
@@ -294,11 +311,16 @@ Browser → GET shashwatdixit.com/blog/some-post
 
 ## Frontend: Client-Side Search (Fuse.js)
 
-The blog list page loads a lightweight index of all posts (title, description, tags, slug) from `GET /api/posts?limit=all`. Fuse.js performs fuzzy search client-side — no backend search endpoint needed for the expected post volume. The search index is fetched once and cached in the React component state.
+The first focus on the search box (or the first pill click on `/blog`) loads every post in pages of 100 from `GET /api/posts`, and loads `fuse.js` beside it. The list is fetched once per page view.
+
+- Keys: title (weight 0.4), description (0.3) and tags (0.3).
+- `threshold: 0.35` with `ignoreLocation: true`. One-swap typos match ("djnago", "celrey"), and unrelated words do not.
+- Search filters as you type, with no delay. While a search or a tag filter is active, scrolling does not load more pages. Clearing the filter brings back the list as it was.
+- If the list cannot load, a line and a Try again key replace the results.
 
 ## Frontend: Reading Progress (Device-Level)
 
-No backend involvement. Pure localStorage:
+No backend involvement. `web/src/scripts/post.ts` keeps the shape the old React hook wrote, so saved positions survived the redesign:
 
 ```
 localStorage key: "blog-read-progress"
@@ -312,9 +334,9 @@ Value: {
 }
 ```
 
-- `useReadingProgress(slug)` hook: restores scroll on mount, debounced save on scroll (300ms)
-- `ReadingProgress` component: thin fixed bar at top of post page
-- Entries older than 30 days auto-cleaned
+- The reading bar at the top of the post shows how far through the body the reader is.
+- The position saves 300 ms after scrolling stops, and the post opens there next time.
+- Entries older than 30 days are removed.
 
 ## Local Development
 
@@ -399,7 +421,13 @@ pnpm test        # unit tests (node:test)
 pnpm test:e2e    # Playwright against a mock API: builds, previews on :4321, runs the suites
 ```
 
-`test:e2e` needs Playwright's browsers (`npx playwright install chromium webkit`). It checks the home page at 17 sizes in Chromium and 7 in WebKit, in both themes: sideways scroll, clipped text, tap targets, the nav fold, theme keys, keyboard focus, no-JS, reduced motion, and the posts island when the API is up, empty, slow or down. Each suite ends with `NO ISSUES` when all is well. Options are in [`web/tests/e2e/README.md`](web/tests/e2e/README.md). CI runs `pnpm test` only.
+`test:e2e` needs Playwright's browsers (`npx playwright install chromium webkit`). It runs three suites against 14 mock posts.
+
+- `home.mjs`: the home page and the 404 page.
+- `blog.mjs`: search and typos, pills, infinite scroll, failures and retries, the `?tag=` redirect, tag pages and the no-JS "Older posts" link.
+- `post.mjs`: the contents list, share, resume, tables and code at 320px, and previous and next at both ends.
+
+Each suite runs at 17 sizes in Chromium and 7 in WebKit, in both themes. The layout checks cover sideways scroll, clipped text, tap targets, keyboard focus, no-JS, reduced motion and console errors. Each suite ends with `NO ISSUES` when all is well. Options are in [`web/tests/e2e/README.md`](web/tests/e2e/README.md). CI runs `pnpm test` only.
 
 To view the prototype, open `prototype/index.html` in a browser. It needs no build.
 
@@ -602,15 +630,15 @@ The clone on the box should already be at `~/portfolio` with Docker Compose and 
 
 - [ ] Avatar image — add photo as `web/public/picofme.png`
 - [ ] OG image — add or generate `web/public/og_image.png`
-- [ ] GitHub profile URL — update in `resume.tsx` → `contact.social.GitHub.url`
-- [ ] LinkedIn profile URL — update in `resume.tsx` → `contact.social.LinkedIn.url`
-- [ ] Twitter/X handle — if applicable, update in `resume.tsx` and `config.ts`
-- [ ] Personal domain — update `url` in `resume.tsx` and `site.url` in `config.ts`
-- [ ] Project live URLs — Jamin and Zort in `resume.tsx` → `projects[].href`
-- [ ] Project source code URLs — GitHub repos in `resume.tsx` → `projects[].links[]`
-- [ ] Project images — add to `web/public/`, reference in `resume.tsx`
+- [ ] GitHub profile URL — update in `resume.ts` → `contact.social.GitHub.url`
+- [ ] LinkedIn profile URL — update in `resume.ts` → `contact.social.LinkedIn.url`
+- [ ] Twitter/X handle — if applicable, update in `resume.ts` and `config.ts`
+- [ ] Personal domain — update `url` in `resume.ts` and `site.url` in `config.ts`
+- [ ] Project live URLs — Jamin and Zort in `resume.ts` → `projects[].href`
+- [ ] Project source code URLs — GitHub repos in `resume.ts` → `projects[].links[]`
+- [ ] Project images — add to `web/public/`, reference in `resume.ts`
 - [ ] Company logos — replace favicon-based logos for Instahyre and Pummyz Foods
-- [ ] Photo gallery — add photos to `web/public/photos/`, enable section in `resume.tsx`
+- [ ] Photo gallery — add photos to `web/public/photos/`, enable section in `resume.ts`
 
 ### Backend
 
@@ -653,6 +681,8 @@ The clone on the box should already be at `~/portfolio` with Docker Compose and 
 - [x] Remove the achievements section instead use that timeline to show the current work experience
 - [x] Display Draft Blogs as Coming Soon
 - [X] Render the headings and subheading as a table of content on the left side
+- [x] Rebuild the blog index, tag, post and 404 pages on the new design
+- [x] Remove React, Tailwind, shadcn and the old layout (25 packages)
 
 ### Misc
 
