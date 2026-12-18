@@ -342,13 +342,7 @@ export const DATA = {
         "Docker",
         "GitHub Actions",
       ],
-      links: [
-        {
-          type: "Source",
-          href: "https://github.com/shashwat-dixit/zort",
-          icon: <Icons.github className="size-3" />,
-        },
-      ],
+      links: [],
       image: "",
       video: "",
     },
@@ -369,7 +363,7 @@ export const DATA = {
       links: [
         {
           type: "Source",
-          href: "https://github.com/shashwat-dixit/zort",
+          href: "https://github.com/shashwat-dixit/code-compete",
           icon: <Icons.github className="size-3" />,
         },
       ],
