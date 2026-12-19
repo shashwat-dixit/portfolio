@@ -452,18 +452,20 @@ The public site serves markdown that ChatGPT, Claude, and similar agents can rea
 
 | URL | What you should see |
 | --- | --- |
-| `/llms.txt` | Markdown index of the homepage and every published post |
+| `/llms.txt` | Index of the homepage and every published post. Each line links the HTML page to cite, then its `.md` copy |
 | `/llms-full.txt` | Homepage plus every post body in one file |
 | `/index.md` | Homepage as markdown |
 | `/blog.md` | Blog index as markdown |
 | `/blog/<slug>.md` | Original post markdown, including YAML frontmatter |
 | `/robots.txt` | Allows GPTBot / ChatGPT-User and points at `/llms.txt` |
-| `/sitemap.xml` | The only sitemap. Each post's `lastmod` is its date |
+| `/sitemap.xml` | The only sitemap: `/`, `/blog` and the posts. Each post's `lastmod` is its date. No text files or markdown alternates |
 | `/rss.xml` | RSS 2.0 feed of published posts (the backend's `/api/feed.xml`) |
 
 Search engines get schema.org JSON-LD in the HTML: `Person` and `WebSite` on the home page, `BlogPosting` and `BreadcrumbList` on posts, `CollectionPage` on `/blog`. `web/src/lib/site-jsonld.ts` builds it from `resume.ts`.
 
-The same HTML URLs also return markdown when the client sends `Accept: text/markdown` or a known AI user-agent (`ChatGPT-User`, `GPTBot`, `OAI-SearchBot`, and similar). Normal browsers still get HTML. The homepage is prerendered, so agents should use `/index.md` (linked from `/llms.txt`) rather than negotiating `/`. Agent-facing files (`/llms.txt`, `/llms-full.txt`, and `.md` pages) are served as `text/plain` by default because ChatGPT's fetcher returns `400 Unsupported content-type: text/markdown`. Send `Accept: text/markdown` if you want that Content-Type.
+Every `.md` response has `Link: <html-url>; rel="canonical"`, so a citation goes to the article. URLs have no trailing slash: `/blog/x/` gets a 301 to `/blog/x`, and `www.shashwatdixit.com` gets a 301 to the apex.
+
+The same HTML URLs also return markdown when the client sends `Accept: text/markdown` or a known AI user-agent (`ChatGPT-User`, `GPTBot`, `OAI-SearchBot`, and similar). Normal browsers still get HTML. `/blog` and `/blog/<slug>` send `Vary: Accept, User-Agent` with both answers, so caches keep them apart. The homepage is prerendered, so agents should use `/index.md` (linked from `/llms.txt`) rather than negotiating `/`. Agent-facing files (`/llms.txt`, `/llms-full.txt`, and `.md` pages) are served as `text/plain` by default because ChatGPT's fetcher returns `400 Unsupported content-type: text/markdown`. Send `Accept: text/markdown` if you want that Content-Type.
 
 The API has the same post source:
 

@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ params, request }) => {
     }
 
     return new Response(body.endsWith("\n") ? body : `${body}\n`, {
-      headers: markdownHeaders(request),
+      headers: markdownHeaders(request, canonical),
     });
   } catch {
     return new Response("Not found\n", { status: 404 });

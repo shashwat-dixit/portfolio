@@ -24,7 +24,7 @@
   --code-comment: var(--code-night-comment); --code-punct: var(--code-night-punct);
 }
 
-/* ---------- nav: a way home, on the blog pages only ---------- */
+/* ---------- nav: the Home link, on every page ---------- */
 .navpill__home .navpill__icon { display: none; width: 22px; height: 22px; }
 @media (max-width: 40rem) {
   /* four text links and the theme key do not fit at 320px, so Home becomes a house glyph in a 44px key */
@@ -32,7 +32,7 @@
   .navpill__home .navpill__icon { display: block; }
   .navpill__home .navpill__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-/* the narrower padding is only for the four-link nav (Home present); the home page nav keeps its own spacing */
+/* four links (Home, Work, Projects, Blog) and the theme key at the narrowest widths */
 @media (max-width: 24rem) {
   .navpill:has(.navpill__home) a:not(.navpill__home) { padding-inline: var(--space-sm); }
 }

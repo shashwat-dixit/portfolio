@@ -50,57 +50,45 @@ export function acceptsMarkdownType(request: Request): boolean {
   return false;
 }
 
-export function markdownRewritePath(pathname: string, request: Request): string | null {
-  if (!wantsMarkdown(request)) {
-    return null;
-  }
-
-  if (
-    pathname === "/llms.txt" ||
-    pathname === "/llms-full.txt" ||
-    pathname === "/robots.txt" ||
-    pathname === "/sitemap.xml"
-  ) {
-    return null;
-  }
-
-  if (pathname.endsWith(".md") || pathname.endsWith(".txt") || pathname.endsWith(".xml")) {
-    return null;
-  }
-
-  if (pathname.startsWith("/og/") || pathname.startsWith("/_")) {
-    return null;
-  }
-
-  if (pathname.includes(".")) {
-    return null;
-  }
-
+/**
+ * The markdown route for an HTML URL that also serves markdown, or null. These URLs send HTML or
+ * markdown by Accept and User-Agent, so both responses need Vary (approach doc D4).
+ */
+export function markdownPathFor(pathname: string): string | null {
   if (pathname === "/") {
     return "/index.md";
   }
-
   if (pathname === "/blog") {
     return "/blog.md";
   }
-
-  if (pathname.startsWith("/blog/") && !pathname.startsWith("/blog/tag/")) {
-    return `${pathname.replace(/\/$/, "")}.md`;
+  if (pathname.startsWith("/blog/") && !pathname.startsWith("/blog/tag/") && !pathname.includes(".")) {
+    const slug = pathname.slice("/blog/".length).replace(/\/+$/, "");
+    return slug && !slug.includes("/") ? `/blog/${slug}.md` : null;
   }
-
   return null;
 }
 
-export function markdownHeaders(request?: Request): HeadersInit {
+export function markdownRewritePath(pathname: string, request: Request): string | null {
+  return wantsMarkdown(request) ? markdownPathFor(pathname) : null;
+}
+
+/** `Link: <url>; rel="canonical"` for a markdown copy, so a citation goes to the HTML page. */
+export function canonicalLinkHeader(url: string): string {
+  return `<${url}>; rel="canonical"`;
+}
+
+export function markdownHeaders(request?: Request, canonicalUrl?: string): HeadersInit {
   // ChatGPT's web reader rejects text/markdown with HTTP 400.
   // Serve plain text unless the client explicitly asked for markdown.
   const type =
     request && acceptsMarkdownType(request) ? MARKDOWN_CONTENT_TYPE : PLAIN_TEXT_CONTENT_TYPE;
-  return {
+  const headers: Record<string, string> = {
     "Content-Type": type,
     "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
     Vary: "Accept, User-Agent",
   };
+  if (canonicalUrl) headers.Link = canonicalLinkHeader(canonicalUrl);
+  return headers;
 }
 
 export function plainTextHeaders(): HeadersInit {
@@ -151,13 +139,13 @@ export function buildLlmsTxt(
     lines.push("## Facts", "", ...extras.facts.map((fact) => `- ${fact}`), "");
   }
   lines.push(
-    "This file is an index of markdown pages for language models and coding agents.",
-    "Prefer the `.md` URLs below over HTML when you need the source content.",
+    "This file is an index of the site for language models and coding agents.",
+    "Each link is the page to cite. The Markdown URL after it is a plain copy of the same page, for reading.",
     "",
     "## Pages",
     "",
-    `- [Home](${origin}/index.md): About, work, education, skills, projects, and contact.`,
-    `- [Blog](${origin}/blog.md): Index of published writing.`,
+    `- [Home](${origin}/): About, work, education, skills, projects, and contact. Markdown: ${origin}/index.md`,
+    `- [Blog](${origin}/blog): Index of published writing. Markdown: ${origin}/blog.md`,
     `- [Full content](${origin}/llms-full.txt): Homepage plus every published post in one markdown file.`,
   );
   if (extras.feedUrl) {
@@ -169,8 +157,10 @@ export function buildLlmsTxt(
     lines.push("- No published posts yet.");
   } else {
     for (const post of posts) {
+      // The article is the link to cite; the markdown copy is for reading (approach doc D4).
       const desc = post.description?.trim() ? `: ${post.description.trim()}` : "";
-      lines.push(`- [${post.title}](${origin}/blog/${post.slug}.md)${desc}`);
+      const end = /[.!?]$/.test(desc) ? "" : ".";
+      lines.push(`- [${post.title}](${origin}/blog/${post.slug})${desc}${end} Markdown: ${origin}/blog/${post.slug}.md`);
     }
   }
 
@@ -192,7 +182,7 @@ export function buildBlogIndexMarkdown(siteUrl: string, posts: LlmsPost[]): stri
   const lines = [
     "# Blog",
     "",
-    "Published posts in markdown. Each link is the raw source an agent should read.",
+    "Published posts. Each heading links to the article to cite. The Markdown line is a plain copy of it, for reading.",
     "",
   ];
 
@@ -200,11 +190,13 @@ export function buildBlogIndexMarkdown(siteUrl: string, posts: LlmsPost[]): stri
     lines.push("No published posts yet.");
   } else {
     for (const post of posts) {
-      lines.push(`## [${post.title}](${origin}/blog/${post.slug}.md)`);
+      lines.push(`## [${post.title}](${origin}/blog/${post.slug})`);
+      lines.push("");
       if (post.description?.trim()) {
-        lines.push("");
         lines.push(post.description.trim());
+        lines.push("");
       }
+      lines.push(`Markdown: ${origin}/blog/${post.slug}.md`);
       lines.push("");
     }
   }
@@ -257,40 +249,29 @@ function day(value: string | null | undefined): string | undefined {
 
 /**
  * One sitemap (approach doc D6). A post's `lastmod` is its date, and /blog takes the newest one.
- * The home page and the text files have no `lastmod`: a date that is always today teaches crawlers
+ * The home page has no `lastmod`: a date that is always today teaches crawlers
  * to ignore the field.
  */
 export function buildSitemapXml(siteUrl: string, posts: SitemapPost[]): string {
+  // Only the HTML pages to index (approach doc D3): no tag pages, no text files, no markdown
+  // alternates. /llms.txt and the .md copies stay public and are linked from robots.txt and <head>.
   const origin = siteUrl.replace(/\/$/, "");
   const postDays = posts.map((post) => day(post.date)).filter((d): d is string => Boolean(d)).sort();
-  const urls: { loc: string; extra: string[]; lastmod?: string }[] = [
-    { loc: `${origin}/`, extra: [`${origin}/index.md`] },
-    { loc: `${origin}/blog`, extra: [`${origin}/blog.md`], lastmod: postDays.at(-1) },
-    { loc: `${origin}/llms.txt`, extra: [] },
-    { loc: `${origin}/llms-full.txt`, extra: [] },
-    ...posts.map((post) => ({
-      loc: `${origin}/blog/${post.slug}`,
-      extra: [`${origin}/blog/${post.slug}.md`],
-      lastmod: day(post.date),
-    })),
+  const urls: { loc: string; lastmod?: string }[] = [
+    { loc: `${origin}/` },
+    { loc: `${origin}/blog`, lastmod: postDays.at(-1) },
+    ...posts.map((post) => ({ loc: `${origin}/blog/${post.slug}`, lastmod: day(post.date) })),
   ];
 
   const body = urls
-    .map(({ loc, extra, lastmod }) => {
+    .map(({ loc, lastmod }) => {
       const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : "";
-      const alts = extra
-        .map(
-          (href) =>
-            `    <xhtml:link rel="alternate" type="text/plain" href="${escapeXml(href)}" />`
-        )
-        .join("\n");
-      return `  <url>\n    <loc>${escapeXml(loc)}</loc>${lastmodTag}${alts ? `\n${alts}` : ""}\n  </url>`;
+      return `  <url>\n    <loc>${escapeXml(loc)}</loc>${lastmodTag}\n  </url>`;
     })
     .join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${body}
 </urlset>
 `;

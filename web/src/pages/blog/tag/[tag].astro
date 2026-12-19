@@ -53,7 +53,6 @@ const canonicalURL = new URL(Astro.url.pathname, CONFIG.site.url).href + (page >
   image={blogOgImagePath(title, description)}
   canonicalURL={canonicalURL}
   navCurrent="blog"
-  showHome
 >
   {
     ok ? (

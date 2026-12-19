@@ -47,6 +47,12 @@ shashwatdixit.com {
 	}
 }
 
+# www goes to the apex with the path and query (approach doc D1). Both addresses in one site, so
+# http://www also gets a single 301. The www DNS record is a DNS-only CNAME to shashwatdixit.com.
+http://www.shashwatdixit.com, www.shashwatdixit.com {
+	redir https://shashwatdixit.com{uri} permanent
+}
+
 api.shashwatdixit.com {
 	reverse_proxy backend:8080
 }

@@ -2,25 +2,21 @@
 import ThemeKey from "./ThemeKey.astro";
 
 interface Props {
-  current?: "blog";
-  showHome?: boolean;
+  /** The page's own nav link. The scroll spy in nav.ts rests on it. */
+  current?: "home" | "blog";
 }
 
-const { current, showHome = false } = Astro.props;
+const { current } = Astro.props;
 ---
 
 <header class="topbar">
   <div class="container topbar__row">
     <nav class="navpill" aria-label="Main">
       <span class="navpill__ink" aria-hidden="true"></span>
-      {
-        showHome && (
-          <a class="navpill__home" href="/" aria-label="Home">
-            <svg class="navpill__icon" aria-hidden="true"><use href="#i-home" /></svg>
-            <span class="navpill__text">Home</span>
-          </a>
-        )
-      }
+      <a class="navpill__home" href="/" aria-label="Home" aria-current={current === "home" ? "page" : undefined}>
+        <svg class="navpill__icon" aria-hidden="true"><use href="#i-home" /></svg>
+        <span class="navpill__text">Home</span>
+      </a>
       <a href="/#work">Work</a>
       <a href="/#projects">Projects</a>
       <a href="/blog" aria-current={current === "blog" ? "page" : undefined}>Blog</a>

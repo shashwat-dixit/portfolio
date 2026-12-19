@@ -7,6 +7,8 @@ import { CONFIG } from './src/data/config.ts';
 export default defineConfig({
   site: CONFIG.site.url,
   output: 'server',
+  // One URL per page: /blog/x/ gets a 301 to /blog/x, with the query (approach doc D2).
+  trailingSlash: 'never',
   adapter: node({ mode: 'standalone' }),
 
   vite: {
