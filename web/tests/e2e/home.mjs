@@ -184,6 +184,35 @@ else {
     await pg.close();
   }
 
+  // Nav on the home page: Home is first and is the current page (the nav ink rests on it at the top)
+  {
+    const pg = await browser.newPage();
+    await pg.goto(url); await pg.waitForTimeout(300);
+    const nav = await pg.evaluate(() => {
+      const home = document.querySelector('.navpill a.navpill__home');
+      return { href: home?.getAttribute('href') ?? null, current: home?.getAttribute('aria-current') ?? null, first: document.querySelector('.navpill a') === home, lit: home?.classList.contains('is-lit') ?? false };
+    });
+    if (nav.href !== '/' || nav.current !== 'page' || !nav.first) note('nav home', `Home link ${JSON.stringify(nav)}`);
+    if (!nav.lit) note('nav home', 'the nav ink does not rest on Home at the top of the home page');
+    await pg.close();
+  }
+
+  // One URL per page: a trailing slash gets a 301 to the slashless URL, with the query.
+  // URLs that send HTML or markdown by User-Agent carry Vary on both answers.
+  {
+    const head = (path, init = {}) => fetch(new URL(path, url), { redirect: 'manual', ...init });
+    for (const [from, to] of [['/blog/', '/blog'], ['/blog/tag/go/', '/blog/tag/go'], ['/blog/some-post/?x=1', '/blog/some-post?x=1']]) {
+      const r = await head(from);
+      const loc = r.headers.get('location') ?? '';
+      if (r.status !== 301 || !loc.endsWith(to)) note('trailing slash', `${from}: ${r.status} ${loc}, expected 301 to ${to}`);
+    }
+    const html = await head('/blog');
+    const md = await head('/blog', { headers: { 'User-Agent': 'GPTBot' } });
+    if (html.headers.get('vary') !== 'Accept, User-Agent') note('vary', `HTML /blog Vary "${html.headers.get('vary')}"`);
+    if (md.headers.get('vary') !== 'Accept, User-Agent' || !/^text\/plain/.test(md.headers.get('content-type') ?? '')) note('vary', `markdown /blog Vary "${md.headers.get('vary')}", type ${md.headers.get('content-type')}`);
+    if (!/<https:\/\/shashwatdixit\.com\/blog>; rel="canonical"/.test(md.headers.get('link') ?? '')) note('link', `markdown /blog Link "${md.headers.get('link')}"`);
+  }
+
   // 404 page: an unknown path returns 404 and renders the site's own page (nav, both keys), no console errors
   {
     const pg = await browser.newPage();

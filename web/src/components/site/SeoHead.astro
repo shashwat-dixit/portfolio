@@ -25,7 +25,8 @@ const {
   description = DATA.description,
   image,
   markdownURL,
-  canonicalURL = new URL(Astro.url.pathname, CONFIG.site.url).href,
+  // Slashless, as trailingSlash: "never" redirects to it. `/` keeps its slash.
+  canonicalURL = new URL(Astro.url.pathname.replace(/(.)\/+$/, "$1"), CONFIG.site.url).href,
   ogTitle,
   ogType = "website",
   publishedTime,

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   addFrontMatterKeys,
+  canonicalLinkHeader,
   buildBlogIndexMarkdown,
   buildLlmsFullTxt,
   buildLlmsTxt,
@@ -10,6 +11,7 @@ import {
   looksLikeMarkdown,
   looksLikePostMarkdown,
   markdownHeaders,
+  markdownPathFor,
   markdownRewritePath,
   plainTextHeaders,
   wantsMarkdown,
@@ -151,15 +153,17 @@ slug: django-orm-query-optimization
     assert.match(body, /Sitemap: https:\/\/shashwatdixit\.com\/sitemap\.xml/);
   });
 
-  it("includes markdown alternates in the sitemap", () => {
+  it("lists only the HTML pages to index in the sitemap", () => {
     const xml = buildSitemapXml("https://shashwatdixit.com", [
       { slug: "django-orm-query-optimization", date: "2025-11-29T00:00:00Z" },
     ]);
-    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization<\/loc>/);
-    assert.match(
-      xml,
-      /type="text\/plain" href="https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization\.md"/
-    );
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    assert.deepEqual(locs, [
+      "https://shashwatdixit.com/",
+      "https://shashwatdixit.com/blog",
+      "https://shashwatdixit.com/blog/django-orm-query-optimization",
+    ]);
+    assert.doesNotMatch(xml, /xhtml|llms|\.md|\/blog\/tag\//);
   });
 
   it("uses each post's date as lastmod, and the newest for /blog", () => {
@@ -170,9 +174,43 @@ slug: django-orm-query-optimization
     ]);
     assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog\/new<\/loc>\n    <lastmod>2026-01-05<\/lastmod>/);
     assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog<\/loc>\n    <lastmod>2026-01-05<\/lastmod>/);
-    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog\/undated<\/loc>\n    <xhtml:link/);
-    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/<\/loc>\n    <xhtml:link/);
+    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog\/undated<\/loc>\n  <\/url>/);
+    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/<\/loc>\n  <\/url>/);
     assert.doesNotMatch(xml, /1970/);
+  });
+
+  it("links the article first and the markdown copy second in llms.txt", () => {
+    const body = buildLlmsTxt("https://shashwatdixit.com", "Shashwat Dixit", "Engineer.", posts);
+    assert.match(
+      body,
+      /- \[Optimizing Django ORM Queries\]\(https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization\)[^\n]* Markdown: https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization\.md$/m,
+    );
+    assert.match(body, /- \[Home\]\(https:\/\/shashwatdixit\.com\/\):[^\n]* Markdown: https:\/\/shashwatdixit\.com\/index\.md$/m);
+    assert.doesNotMatch(body, /\]\([^)]*\.md\)/);
+  });
+
+  it("links the article first in the markdown blog index", () => {
+    const body = buildBlogIndexMarkdown("https://shashwatdixit.com", posts);
+    assert.match(body, /^## \[Optimizing Django ORM Queries\]\(https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization\)$/m);
+    assert.match(body, /^Markdown: https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization\.md$/m);
+  });
+
+  it("knows which URLs share HTML and markdown", () => {
+    assert.equal(markdownPathFor("/"), "/index.md");
+    assert.equal(markdownPathFor("/blog"), "/blog.md");
+    assert.equal(markdownPathFor("/blog/a-post"), "/blog/a-post.md");
+    assert.equal(markdownPathFor("/blog/tag/go"), null);
+    assert.equal(markdownPathFor("/blog/a-post.md"), null);
+    assert.equal(markdownPathFor("/blog/a/b"), null);
+    assert.equal(markdownPathFor("/og/blog.png"), null);
+  });
+
+  it("points markdown copies at their canonical page", () => {
+    const headers = new Headers(markdownHeaders(undefined, "https://shashwatdixit.com/blog/x"));
+    assert.equal(headers.get("Link"), '<https://shashwatdixit.com/blog/x>; rel="canonical"');
+    assert.equal(headers.get("Vary"), "Accept, User-Agent");
+    assert.equal(new Headers(markdownHeaders()).get("Link"), null);
+    assert.equal(canonicalLinkHeader("https://shashwatdixit.com/"), '<https://shashwatdixit.com/>; rel="canonical"');
   });
 
   it("adds facts and the feed to llms.txt", () => {

@@ -12,6 +12,6 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   return new Response(buildBlogIndexMarkdown(CONFIG.site.url, posts), {
-    headers: markdownHeaders(request),
+    headers: markdownHeaders(request, `${CONFIG.site.url}/blog`),
   });
 };

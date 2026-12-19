@@ -65,7 +65,6 @@ const linkedinHref = targets.find((t) => t.id === "linkedin")?.href ?? "";
   jsonLd={postJsonLd(post)}
   markdownURL={`${CONFIG.site.url}/blog/${slug}.md`}
   navCurrent="blog"
-  showHome
 >
   <ReadingBar />
   <article class="post" data-slug={post.slug}>

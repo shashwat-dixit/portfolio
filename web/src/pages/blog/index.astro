@@ -45,7 +45,6 @@ if (allResult.status === "rejected") console.error("Failed to fetch the full pos
   jsonLd={ok ? blogListJsonLd({ url: canonicalURL, name: "Blog", description }, ok.posts) : undefined}
   markdownURL={`${CONFIG.site.url}/blog.md`}
   navCurrent="blog"
-  showHome
 >
   {
     ok ? (

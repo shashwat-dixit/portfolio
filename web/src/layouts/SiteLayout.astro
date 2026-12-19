@@ -21,8 +21,7 @@ interface Props {
   modifiedTime?: string | null;
   tags?: string[];
   jsonLd?: Record<string, unknown>;
-  navCurrent?: "blog";
-  showHome?: boolean;
+  navCurrent?: "home" | "blog";
 }
 
 const {
@@ -38,7 +37,6 @@ const {
   tags,
   jsonLd,
   navCurrent,
-  showHome,
 } = Astro.props;
 const lang = CONFIG.site.locale.split("_")[0];
 ---
@@ -76,7 +74,7 @@ const lang = CONFIG.site.locale.split("_")[0];
   </head>
   <body>
     <LogoSprite />
-    <Topbar current={navCurrent} showHome={showHome} />
+    <Topbar current={navCurrent} />
     <main><slot /></main>
     <Footer />
     <ThemeKey variant="float" />

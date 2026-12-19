@@ -13,7 +13,7 @@ import { CONFIG } from "@/data/config";
 import { homeJsonLd } from "@/lib/site-jsonld";
 ---
 
-<SiteLayout markdownURL={`${CONFIG.site.url}/index.md`} jsonLd={homeJsonLd()}>
+<SiteLayout markdownURL={`${CONFIG.site.url}/index.md`} jsonLd={homeJsonLd()} navCurrent="home">
   <Hero />
   <About />
   <Statement />
