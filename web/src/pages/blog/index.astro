@@ -7,6 +7,8 @@ import { buildPills } from "@/components/blog/pills";
 import { allPostsWithin, getPosts } from "@/lib/api";
 import { tagHref } from "@/lib/tags";
 import { CONFIG } from "@/data/config";
+import { blogOgImagePath } from "@/lib/og";
+import { blogListJsonLd } from "@/lib/site-jsonld";
 
 // Old links: /blog?tag=x is now the tag page (D2b).
 const oldTag = Astro.url.searchParams.get("tag");
@@ -27,15 +29,20 @@ if (postsResult.status === "rejected") {
 }
 
 const ok = postsResult.status === "fulfilled" ? postsResult.value : null;
+// Page 2 and later are their own pages, so each is its own canonical (not /blog).
+const canonicalURL = `${CONFIG.site.url}/blog${page > 1 ? `?page=${page}` : ""}`;
+const description = "Notes from the backend: what I shipped, what broke and what I would change.";
 const published = allResult.status === "fulfilled" ? allResult.value.filter((p) => p.status !== "draft") : null;
 if (allResult.status === "rejected") console.error("Failed to fetch the full post list for pills:", allResult.reason);
 ---
 
 <SiteLayout
   title="Blog"
-  description="Notes from the backend: what I shipped, what broke and what I would change."
+  description={description}
   ogTitle="Blog"
-  image="/og/blog.png"
+  image={blogOgImagePath(CONFIG.blog.title, CONFIG.blog.description)}
+  canonicalURL={canonicalURL}
+  jsonLd={ok ? blogListJsonLd({ url: canonicalURL, name: "Blog", description }, ok.posts) : undefined}
   markdownURL={`${CONFIG.site.url}/blog.md`}
   navCurrent="blog"
   showHome

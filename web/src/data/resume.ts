@@ -90,7 +90,6 @@ export interface ResumeData {
   description: string;
   summary: string;
   avatarUrl: string;
-  ogImage: string;
   hero: { greeting: string; name: string; lead: string; extra: string };
   now: {
     label: string;
@@ -126,12 +125,12 @@ export interface ResumeData {
 export const DATA: ResumeData = {
   name: "Shashwat Dixit",
   location: "Bengaluru, India",
+  // The meta description, /llms.txt and /index.md read this line (approach doc D5).
   description:
-    "Software Engineer building performant backends and full-stack applications. I care about systems that scale and developer experience that doesn't suck.",
+    "Shashwat Dixit is a software engineer in Bengaluru who builds backends and payment systems at Interview Kickstart. Work, projects and notes from the backend.",
   summary:
     "I'm a software engineer at [Interview Kickstart](https://interviewkickstart.com) working on payments — gateway integrations, installment billing, and the flow that grants learners access after they pay. Previously at [Instahyre](https://instahyre.com) I built distributed systems, search infrastructure, and optimized backend performance. Before that I built event-driven pipelines and SSR frontends as a [full-stack contractor](/#work). I hold a degree in [Electrical & Electronics Engineering from NMIT Bengaluru](https://nmit.ac.in) and have authored [IEEE research papers on Quantum Computing](https://scholar.google.com/citations?user=q3MbjLQAAAAJ&hl=en). I like working across the stack — from Redis locking to Elasticsearch query parsers to Next.js SPAs.",
   avatarUrl: "/avatar.jpg",
-  ogImage: "/og.png",
   hero: {
     greeting: "Hi, I’m",
     name: "Shashwat.",

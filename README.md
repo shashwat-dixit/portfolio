@@ -141,8 +141,7 @@ portfolio/
     ├── astro.config.mjs
     ├── package.json
     ├── tsconfig.json
-    ├── public/                       # Static assets (avatar, fonts, icons)
-    ├── scripts/                      # OG image generator
+    ├── public/                       # Static assets (avatar, Libre Franklin for the share cards, icons)
     ├── tests/e2e/                    # Playwright suites + mock API (see Tests)
     └── src/
         ├── data/
@@ -155,14 +154,15 @@ portfolio/
         │                             #   post header, contents, reading bar, share, previous/next
         ├── layouts/
         │   └── SiteLayout.astro      # Every page
-        ├── lib/                      # api, dates, tags, toc, tables, post-body, og, share,
-        │                             #   ai-content (+ *.test.ts)
+        ├── lib/                      # api, dates, tags, toc, tables, post-body, og, og-image, share,
+        │                             #   ai-content, structured-data, site-jsonld (+ *.test.ts)
         ├── middleware.ts             # Markdown for agents (see Testing AI access)
         ├── pages/
         │   ├── index.astro           # Home page (prerendered)
         │   ├── 404.astro
         │   ├── blog/                 # index, [slug], tag/[tag]
-        │   ├── og/                   # OG images
+        │   ├── og.png.ts             # Home share card (prerendered)
+        │   ├── og/                   # Blog share cards (rendered on request)
         │   └── *.md.ts, llms*.txt.ts, robots.txt.ts, sitemap.xml.ts
         ├── scripts/
         │   ├── nav.ts                # Nav fold and active link
@@ -250,7 +250,7 @@ POST /api/sync                    Trigger GitLab sync (protected)
      Header: X-API-Key: <secret>
      Response: { synced, created, updated, deleted }
 
-GET  /api/feed.xml                RSS 2.0 feed
+GET  /api/feed.xml                RSS 2.0 feed (Caddy also serves it at https://shashwatdixit.com/rss.xml)
 
 GET  /api/health                  Health check
 ```
@@ -458,6 +458,10 @@ The public site serves markdown that ChatGPT, Claude, and similar agents can rea
 | `/blog.md` | Blog index as markdown |
 | `/blog/<slug>.md` | Original post markdown, including YAML frontmatter |
 | `/robots.txt` | Allows GPTBot / ChatGPT-User and points at `/llms.txt` |
+| `/sitemap.xml` | The only sitemap. Each post's `lastmod` is its date |
+| `/rss.xml` | RSS 2.0 feed of published posts (the backend's `/api/feed.xml`) |
+
+Search engines get schema.org JSON-LD in the HTML: `Person` and `WebSite` on the home page, `BlogPosting` and `BreadcrumbList` on posts, `CollectionPage` on `/blog`. `web/src/lib/site-jsonld.ts` builds it from `resume.ts`.
 
 The same HTML URLs also return markdown when the client sends `Accept: text/markdown` or a known AI user-agent (`ChatGPT-User`, `GPTBot`, `OAI-SearchBot`, and similar). Normal browsers still get HTML. The homepage is prerendered, so agents should use `/index.md` (linked from `/llms.txt`) rather than negotiating `/`. Agent-facing files (`/llms.txt`, `/llms-full.txt`, and `.md` pages) are served as `text/plain` by default because ChatGPT's fetcher returns `400 Unsupported content-type: text/markdown`. Send `Accept: text/markdown` if you want that Content-Type.
 
@@ -687,7 +691,7 @@ This repository mirror is separate from the blog content: the posts live in thei
 ### Portfolio (manual data)
 
 - [ ] Avatar image — add photo as `web/public/picofme.png`
-- [ ] OG image — add or generate `web/public/og_image.png`
+- [x] Share cards — `web/src/lib/og-image.ts` renders them with satori. Bump `OG_VERSION` in `web/src/lib/og.ts` after a design change.
 - [ ] GitHub profile URL — update in `resume.ts` → `contact.social.GitHub.url`
 - [ ] LinkedIn profile URL — update in `resume.ts` → `contact.social.LinkedIn.url`
 - [ ] Twitter/X handle — if applicable, update in `resume.ts` and `config.ts`

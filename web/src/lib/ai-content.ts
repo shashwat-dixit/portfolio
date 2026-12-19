@@ -131,13 +131,26 @@ export function looksLikePostMarkdown(body: string): boolean {
   return /\btitle\s*:/.test(frontmatter) && /\bslug\s*:/.test(frontmatter);
 }
 
-export function buildLlmsTxt(siteUrl: string, name: string, description: string, posts: LlmsPost[]): string {
+export type LlmsExtras = {
+  /** Short facts an answer engine can quote: "Role: ...", "Based in: ...". */
+  facts?: string[];
+  /** Absolute URL of the RSS feed. */
+  feedUrl?: string;
+};
+
+export function buildLlmsTxt(
+  siteUrl: string,
+  name: string,
+  description: string,
+  posts: LlmsPost[],
+  extras: LlmsExtras = {},
+): string {
   const origin = siteUrl.replace(/\/$/, "");
-  const lines = [
-    `# ${name}`,
-    "",
-    `> ${description}`,
-    "",
+  const lines = [`# ${name}`, "", `> ${description}`, ""];
+  if (extras.facts?.length) {
+    lines.push("## Facts", "", ...extras.facts.map((fact) => `- ${fact}`), "");
+  }
+  lines.push(
     "This file is an index of markdown pages for language models and coding agents.",
     "Prefer the `.md` URLs below over HTML when you need the source content.",
     "",
@@ -146,10 +159,11 @@ export function buildLlmsTxt(siteUrl: string, name: string, description: string,
     `- [Home](${origin}/index.md): About, work, education, skills, projects, and contact.`,
     `- [Blog](${origin}/blog.md): Index of published writing.`,
     `- [Full content](${origin}/llms-full.txt): Homepage plus every published post in one markdown file.`,
-    "",
-    "## Blog",
-    "",
-  ];
+  );
+  if (extras.feedUrl) {
+    lines.push(`- [RSS feed](${extras.feedUrl}): New posts, newest first.`);
+  }
+  lines.push("", "## Blog", "");
 
   if (posts.length === 0) {
     lines.push("- No published posts yet.");
@@ -232,22 +246,38 @@ export function buildRobotsTxt(siteUrl: string): string {
   return lines.join("\n");
 }
 
-export function buildSitemapXml(siteUrl: string, slugs: string[], lastmod?: string): string {
+export type SitemapPost = { slug: string; date?: string | null };
+
+/** "2026-01-05T00:00:00Z" -> "2026-01-05". Undefined for a missing or invalid date. */
+function day(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10);
+}
+
+/**
+ * One sitemap (approach doc D6). A post's `lastmod` is its date, and /blog takes the newest one.
+ * The home page and the text files have no `lastmod`: a date that is always today teaches crawlers
+ * to ignore the field.
+ */
+export function buildSitemapXml(siteUrl: string, posts: SitemapPost[]): string {
   const origin = siteUrl.replace(/\/$/, "");
-  const urls = [
+  const postDays = posts.map((post) => day(post.date)).filter((d): d is string => Boolean(d)).sort();
+  const urls: { loc: string; extra: string[]; lastmod?: string }[] = [
     { loc: `${origin}/`, extra: [`${origin}/index.md`] },
-    { loc: `${origin}/blog`, extra: [`${origin}/blog.md`] },
+    { loc: `${origin}/blog`, extra: [`${origin}/blog.md`], lastmod: postDays.at(-1) },
     { loc: `${origin}/llms.txt`, extra: [] },
     { loc: `${origin}/llms-full.txt`, extra: [] },
-    ...slugs.map((slug) => ({
-      loc: `${origin}/blog/${slug}`,
-      extra: [`${origin}/blog/${slug}.md`],
+    ...posts.map((post) => ({
+      loc: `${origin}/blog/${post.slug}`,
+      extra: [`${origin}/blog/${post.slug}.md`],
+      lastmod: day(post.date),
     })),
   ];
 
-  const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : "";
   const body = urls
-    .map(({ loc, extra }) => {
+    .map(({ loc, extra, lastmod }) => {
+      const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : "";
       const alts = extra
         .map(
           (href) =>
@@ -273,4 +303,23 @@ function escapeXml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
+}
+
+/**
+ * Adds keys to a markdown file's front matter, so an answer engine can cite the author and the
+ * canonical page. Keys the front matter already has stay as they are. With no front matter, the
+ * keys become a new block. Values are YAML double-quoted strings (JSON string syntax).
+ */
+export function addFrontMatterKeys(markdown: string, keys: Record<string, string | undefined>): string {
+  const entries = Object.entries(keys).filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(markdown);
+  if (!match) {
+    const block = entries.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join("\n");
+    return `---\n${block}\n---\n\n${markdown}`;
+  }
+  const front = match[1];
+  const missing = entries.filter(([key]) => !new RegExp(`^${key}\\s*:`, "m").test(front));
+  if (missing.length === 0) return markdown;
+  const added = missing.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join("\n");
+  return `---\n${front}\n${added}\n---${match[2]}${markdown.slice(match[0].length)}`;
 }

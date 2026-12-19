@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatDay, formatMonthYear, isoDate } from "./dates.ts";
+import { formatDay, formatMonthYear, isoDate, validIso } from "./dates.ts";
 
 test("formatMonthYear formats in UTC", () => {
   assert.equal(formatMonthYear("2026-01-05T00:00:00Z"), "Jan 2026");
@@ -23,4 +23,12 @@ test("isoDate returns YYYY-MM-DD in UTC", () => {
 test("formatDay uses the same month names as formatMonthYear", () => {
   assert.equal(formatDay("2026-09-05T00:00:00Z"), "5 Sep 2026");
   assert.equal(formatMonthYear("2026-09-05T00:00:00Z"), "Sep 2026");
+});
+
+test("validIso returns undefined for a missing or invalid date", () => {
+  assert.equal(validIso(null), undefined);
+  assert.equal(validIso(undefined), undefined);
+  assert.equal(validIso(""), undefined);
+  assert.equal(validIso("not a date"), undefined);
+  assert.equal(validIso("2026-01-05T00:00:00Z"), "2026-01-05T00:00:00.000Z");
 });

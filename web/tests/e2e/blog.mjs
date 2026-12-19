@@ -152,7 +152,9 @@ else {
     if (JSON.stringify(pills) !== JSON.stringify(want)) note(K, `pills ${JSON.stringify(pills)}, expected ${JSON.stringify(want)} (counts from published posts, count desc then name, draft-only "political" absent)`);
     if (await pg.$eval('#pills a[data-tag=""]', (a) => a.getAttribute('aria-current')) !== 'page') note(K, 'All pill is not marked current');
     if ((await pg.title()) !== 'Blog | Shashwat Dixit') note(K, `title "${await pg.title()}"`);
-    const og = await pg.$eval('meta[property="og:image"]', (m) => m.content).catch(() => ''); if (!/\/og\/blog\.png$/.test(og)) note(K, `og:image ${og}`);
+    const og = await pg.$eval('meta[property="og:image"]', (m) => m.content).catch(() => ''); if (!/\/og\/blog\.png\?.*v=2/.test(og)) note(K, `og:image ${og}`);
+    const ld = await pg.$eval('script[type="application/ld+json"]', (s) => JSON.parse(s.textContent)).catch(() => null);
+    if (ld?.['@graph']?.[0]?.mainEntity?.itemListElement?.length !== 10) note(K, `JSON-LD CollectionPage ${JSON.stringify(ld)?.slice(0, 200)}`);
     const md = await pg.$eval('link[rel="alternate"][title="Markdown"]', (l) => l.href).catch(() => ''); if (!/\/blog\.md$/.test(md)) note(K, `markdown alternate ${md}`);
     if (await visible(pg, '.older-link')) note(K, 'Older posts link visible with JavaScript');
     if (await visible(pg, '.skel')) note(K, 'skeleton visible at page load');

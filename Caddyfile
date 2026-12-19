@@ -37,6 +37,11 @@ shashwatdixit.com {
 			header_down -Access-Control-Allow-Origin
 		}
 	}
+	# The blog RSS feed, built by the backend from the database (approach doc D7b).
+	handle /rss.xml {
+		rewrite * /api/feed.xml
+		reverse_proxy backend:8080
+	}
 	handle {
 		reverse_proxy frontend:4321
 	}

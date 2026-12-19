@@ -7,6 +7,7 @@ import PostContents from "@/components/blog/PostContents.astro";
 import PostNav from "@/components/blog/PostNav.astro";
 import { getPostBySlug, allPostsWithin } from "@/lib/api";
 import { blogPostOgImagePath } from "@/lib/og";
+import { postJsonLd } from "@/lib/site-jsonld";
 import { wrapTables } from "@/lib/tables";
 import { dropRepeatedLead } from "@/lib/post-body";
 import { extractToc } from "@/lib/toc";
@@ -59,6 +60,9 @@ const linkedinHref = targets.find((t) => t.id === "linkedin")?.href ?? "";
   ogTitle={post.title}
   ogType="article"
   publishedTime={post.date}
+  modifiedTime={post.updated}
+  tags={tags}
+  jsonLd={postJsonLd(post)}
   markdownURL={`${CONFIG.site.url}/blog/${slug}.md`}
   navCurrent="blog"
   showHome

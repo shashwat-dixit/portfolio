@@ -10,9 +10,10 @@ import Projects from "@/components/site/Projects.astro";
 import Writing from "@/components/site/Writing.astro";
 import Skills from "@/components/site/Skills.astro";
 import { CONFIG } from "@/data/config";
+import { homeJsonLd } from "@/lib/site-jsonld";
 ---
 
-<SiteLayout markdownURL={`${CONFIG.site.url}/index.md`}>
+<SiteLayout markdownURL={`${CONFIG.site.url}/index.md`} jsonLd={homeJsonLd()}>
   <Hero />
   <About />
   <Statement />
