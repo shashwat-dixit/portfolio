@@ -42,6 +42,8 @@ const pills = published ? buildPills(published) : null;
 const name = pills?.find((p) => p.slug === slug)?.name ?? slug;
 const title = `Posts tagged ${name}`;
 const description = `Blog posts tagged with ${name}`;
+// Page 2 and later are their own pages, so each is its own canonical.
+const canonicalURL = new URL(Astro.url.pathname, CONFIG.site.url).href + (page > 1 ? `?page=${page}` : "");
 ---
 
 <SiteLayout
@@ -49,6 +51,7 @@ const description = `Blog posts tagged with ${name}`;
   description={description}
   ogTitle={title}
   image={blogOgImagePath(title, description)}
+  canonicalURL={canonicalURL}
   navCurrent="blog"
   showHome
 >

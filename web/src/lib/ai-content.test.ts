@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  addFrontMatterKeys,
   buildBlogIndexMarkdown,
   buildLlmsFullTxt,
   buildLlmsTxt,
@@ -152,13 +153,47 @@ slug: django-orm-query-optimization
 
   it("includes markdown alternates in the sitemap", () => {
     const xml = buildSitemapXml("https://shashwatdixit.com", [
-      "django-orm-query-optimization",
+      { slug: "django-orm-query-optimization", date: "2025-11-29T00:00:00Z" },
     ]);
     assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization<\/loc>/);
     assert.match(
       xml,
       /type="text\/plain" href="https:\/\/shashwatdixit\.com\/blog\/django-orm-query-optimization\.md"/
     );
+  });
+
+  it("uses each post's date as lastmod, and the newest for /blog", () => {
+    const xml = buildSitemapXml("https://shashwatdixit.com", [
+      { slug: "new", date: "2026-01-05T00:00:00Z" },
+      { slug: "old", date: "2025-11-29T00:00:00Z" },
+      { slug: "undated", date: null },
+    ]);
+    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog\/new<\/loc>\n    <lastmod>2026-01-05<\/lastmod>/);
+    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog<\/loc>\n    <lastmod>2026-01-05<\/lastmod>/);
+    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/blog\/undated<\/loc>\n    <xhtml:link/);
+    assert.match(xml, /<loc>https:\/\/shashwatdixit\.com\/<\/loc>\n    <xhtml:link/);
+    assert.doesNotMatch(xml, /1970/);
+  });
+
+  it("adds facts and the feed to llms.txt", () => {
+    const body = buildLlmsTxt("https://shashwatdixit.com", "Shashwat Dixit", "Engineer.", [], {
+      facts: ["Based in: Bengaluru, India"],
+      feedUrl: "https://shashwatdixit.com/rss.xml",
+    });
+    assert.match(body, /## Facts\n\n- Based in: Bengaluru, India\n/);
+    assert.match(body, /\[RSS feed\]\(https:\/\/shashwatdixit\.com\/rss\.xml\)/);
+  });
+
+  it("adds missing keys to an existing front matter", () => {
+    const md = "---\ntitle: \"T\"\nslug: t\n---\n\n# Body\n";
+    const out = addFrontMatterKeys(md, { author: "Shashwat Dixit", slug: "other", canonical: undefined });
+    assert.equal(out, '---\ntitle: "T"\nslug: t\nauthor: "Shashwat Dixit"\n---\n\n# Body\n');
+    assert.equal((out.match(/^---$/gm) ?? []).length, 2);
+  });
+
+  it("builds a front matter when the markdown has none", () => {
+    const out = addFrontMatterKeys("Description.\n", { title: 'Say "hi"', date: undefined });
+    assert.equal(out, '---\ntitle: "Say \\"hi\\""\n---\n\nDescription.\n');
   });
 
   it("serves agent markdown as text/plain unless markdown is explicitly accepted", () => {

@@ -31,3 +31,13 @@ export function formatDay(iso: string): string {
 export function isoDate(iso: string): string {
   return new Date(iso).toISOString().slice(0, 10);
 }
+
+/**
+ * The date as an ISO string, or undefined when it is missing or not a date. The backend sends
+ * `date: null` when a post's front matter has no valid date, and leaves `updated` out when there is none.
+ */
+export function validIso(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString();
+}

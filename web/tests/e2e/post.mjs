@@ -505,6 +505,7 @@ for (const en of Object.keys(launched)) {
         noAlt: document.querySelectorAll('img:not([alt])').length,
         unnamed: [...document.querySelectorAll('a, button')].filter((e) => !(e.textContent.trim() || e.getAttribute('aria-label'))).length,
         title: document.title, ogType: meta('og:type'), ogTitle: meta('og:title'), ogImage: meta('og:image'), published: meta('article:published_time'),
+        ld: (() => { try { return JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent ?? 'null'); } catch { return 'invalid'; } })(),
         canon: document.querySelector('link[rel=canonical]')?.href, md: document.querySelector('link[rel=alternate][title=Markdown]')?.href,
         anchors: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')).filter((h) => h.length > 1 && !document.getElementById(h.slice(1))),
       };
@@ -515,7 +516,9 @@ for (const en of Object.keys(launched)) {
     if (s.anchors.length) note('post html', `anchors with no target: ${s.anchors.join(', ')}`);
     if (s.title !== `${MAIN.title} | Shashwat Dixit`) note('post seo', `title "${s.title}"`);
     if (s.ogType !== 'article' || s.ogTitle !== MAIN.title) note('post seo', `og:type ${s.ogType}, og:title ${s.ogTitle}`);
-    if (!s.ogImage?.endsWith(`/og/blog/${MAIN.slug}.png`)) note('post seo', `og:image ${s.ogImage}`);
+    if (!s.ogImage?.endsWith(`/og/blog/${MAIN.slug}.png?v=2`)) note('post seo', `og:image ${s.ogImage}`);
+    const article = s.ld?.['@graph']?.find((n) => n['@type'] === 'BlogPosting');
+    if (!article || article.name !== MAIN.title || article.url !== CANON(MAIN.slug) || article.author?.name !== 'Shashwat Dixit') note('post seo', `JSON-LD BlogPosting ${JSON.stringify(article ?? s.ld)}`);
     if (s.published !== MAIN.date) note('post seo', `article:published_time ${s.published}, expected ${MAIN.date}`);
     if (s.canon !== CANON(MAIN.slug) || s.md !== `${CANON(MAIN.slug)}.md`) note('post seo', `canonical ${s.canon}, markdown ${s.md}`);
     // Topics pill for a tag with a slash

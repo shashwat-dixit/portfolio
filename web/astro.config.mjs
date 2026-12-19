@@ -1,6 +1,5 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import sitemap from '@astrojs/sitemap';
 import node from '@astrojs/node';
 import { CONFIG } from './src/data/config.ts';
 
@@ -16,5 +15,5 @@ export default defineConfig({
     },
   },
 
-  integrations: [sitemap()],
+  // No @astrojs/sitemap: src/pages/sitemap.xml.ts is the only sitemap (approach doc D6).
 });

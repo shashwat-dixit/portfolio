@@ -17,7 +17,10 @@ interface Props {
   canonicalURL?: string;
   ogTitle?: string;
   ogType?: string;
-  publishedTime?: string;
+  publishedTime?: string | null;
+  modifiedTime?: string | null;
+  tags?: string[];
+  jsonLd?: Record<string, unknown>;
   navCurrent?: "blog";
   showHome?: boolean;
 }
@@ -31,6 +34,9 @@ const {
   ogTitle,
   ogType,
   publishedTime,
+  modifiedTime,
+  tags,
+  jsonLd,
   navCurrent,
   showHome,
 } = Astro.props;
@@ -48,6 +54,9 @@ const lang = CONFIG.site.locale.split("_")[0];
       ogTitle={ogTitle}
       ogType={ogType}
       publishedTime={publishedTime}
+      modifiedTime={modifiedTime}
+      tags={tags}
+      jsonLd={jsonLd}
     />
     <Analytics />
     <!-- Before first paint: mark JS as available and apply the stored (or system) theme. -->

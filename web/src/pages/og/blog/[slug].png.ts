@@ -1,10 +1,7 @@
 import type { APIRoute } from "astro";
 import { getPostBySlug } from "@/lib/api";
-import {
-  fallbackOgResponse,
-  pngResponse,
-  renderOgImage,
-} from "@/lib/og-image";
+import { formatDay, validIso } from "@/lib/dates";
+import { fallbackOgResponse, pngResponse, renderOgImage } from "@/lib/og-image";
 import { DATA } from "@/data/resume";
 
 export const GET: APIRoute = async ({ params }) => {
@@ -15,10 +12,16 @@ export const GET: APIRoute = async ({ params }) => {
 
   try {
     const post = await getPostBySlug(slug);
+    // A post synced without a valid date has `date: null`: show only the reading time.
+    const date = validIso(post.date);
+    const meta = [date ? formatDay(date) : null, post.readingTime ? `${post.readingTime} min read` : null]
+      .filter(Boolean)
+      .join(" · ");
     const png = await renderOgImage({
+      kind: "post",
       title: post.title,
       description: post.description || DATA.description,
-      eyebrow: "Blog",
+      meta: meta || undefined,
       author: post.author || DATA.name,
     });
     return pngResponse(png);

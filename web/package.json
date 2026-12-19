@@ -12,18 +12,16 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "generate-og": "node scripts/generate-og.mjs",
     "test": "node --experimental-strip-types --test src/lib/*.test.ts",
     "test:e2e": "node tests/e2e/run.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.0.2",
-    "@astrojs/sitemap": "^3.7.3",
     "@fontsource/libre-franklin": "^5.3.1",
     "@resvg/resvg-js": "^2.6.2",
     "astro": "^7.0.7",
     "fuse.js": "^7.3.0",
-    "satori": "^0.29.0"
+    "satori": "^0.67.1"
   },
   "overrides": {
     "vite": "^7"

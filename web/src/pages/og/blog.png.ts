@@ -1,28 +1,13 @@
 import type { APIRoute } from "astro";
-import {
-  fallbackOgResponse,
-  pngResponse,
-  renderOgImage,
-} from "@/lib/og-image";
-import { DATA } from "@/data/resume";
-
-const DEFAULT_TITLE = "Blog";
-const DEFAULT_DESCRIPTION =
-  "Thoughts on software development, life, and more.";
+import { fallbackOgResponse, pngResponse, renderOgImage } from "@/lib/og-image";
+import { CONFIG } from "@/data/config";
 
 export const GET: APIRoute = async ({ url }) => {
-  const title = url.searchParams.get("title")?.trim() || DEFAULT_TITLE;
-  const description =
-    url.searchParams.get("description")?.trim() || DEFAULT_DESCRIPTION;
+  const title = url.searchParams.get("title")?.trim() || CONFIG.blog.title;
+  const description = url.searchParams.get("description")?.trim() || CONFIG.blog.description;
 
   try {
-    const png = await renderOgImage({
-      title,
-      description,
-      eyebrow: "Blog",
-      author: DATA.name,
-    });
-    return pngResponse(png);
+    return pngResponse(await renderOgImage({ kind: "index", title, description }));
   } catch (error) {
     console.error("Failed to render blog index OG image:", error);
     return fallbackOgResponse();

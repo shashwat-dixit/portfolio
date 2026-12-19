@@ -38,6 +38,8 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   seo: {
     titleTemplate: "%s | %n", // %s = page title, %n = DATA.name
+    // The home page title. Search results and answer engines quote it (approach doc D5).
+    homeTitle: "Shashwat Dixit | Software Engineer, Backend and Payments",
     twitterCard: "summary_large_image" as const,
     robots: "index, follow",
   },
@@ -47,6 +49,17 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   blog: {
     postsPerPage: 10,
+    // The blog index share card and the RSS channel (backend/internal/handler/feed.go) use these words.
+    title: "Notes from the backend",
+    description: "What I shipped, what broke and what I would change.",
+  },
+
+  // ---------------------------------------------------------------------------
+  // Feeds
+  // ---------------------------------------------------------------------------
+  // Caddy sends /rss.xml to the backend feed at /api/feed.xml (approach doc D7b).
+  feed: {
+    rssPath: "/rss.xml",
   },
 
 } as const;

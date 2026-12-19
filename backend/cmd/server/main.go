@@ -78,6 +78,8 @@ func main() {
 	r.Use(chimw.RealIP)
 	r.Use(chimw.Logger)
 	r.Use(chimw.Recoverer)
+	// HEAD on a GET route answers like GET without a body (link checkers probe /rss.xml with HEAD).
+	r.Use(chimw.GetHead)
 	r.Use(middleware.CORS(cfg.CORSOrigins))
 
 	r.Route("/api", func(r chi.Router) {
