@@ -56,3 +56,10 @@ http://www.shashwatdixit.com, www.shashwatdixit.com {
 api.shashwatdixit.com {
 	reverse_proxy backend:8080
 }
+
+# Zort (shashwat-dixit/zort) runs in its own compose project on this host and joins the
+# portfolio_default network. It serves its web app, API and WebSocket sync on one port, and
+# sends its own security headers. The zort DNS record is a DNS-only A record to this host.
+zort.shashwatdixit.com {
+	reverse_proxy zort:1234
+}

@@ -413,14 +413,17 @@ export const DATA: ResumeData = {
     {
       title: "Zort",
       href: "https://zort.shashwatdixit.com",
-      dates: "2024",
+      dates: "2026",
       active: true,
       description:
-        "Real-time collaborative whiteboard supporting 100+ concurrent users, built with Next.js and Socket.IO.",
+        "Shared diagram board for system design interviews and teaching. Boards sync live through Yjs and Hocuspocus, a new board needs no account, and sign-in uses Amazon Cognito.",
       technologies: [
-        "Next.js",
-        "Socket.IO",
-        "Zustand",
+        "React",
+        "React Flow",
+        "Yjs",
+        "Hocuspocus",
+        "SQLite",
+        "Amazon Cognito",
         "Docker",
         "GitHub Actions",
       ],
