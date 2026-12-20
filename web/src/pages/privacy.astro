@@ -1,0 +1,110 @@
+---
+export const prerender = true;
+import SiteLayout from "@/layouts/SiteLayout.astro";
+---
+
+<SiteLayout
+  title="Privacy"
+  description="What shashwatdixit.com, Zort and the shared sign-in collect, where it is stored, and how to have it deleted."
+>
+  <article class="legal">
+    <div class="container">
+      <h1>Privacy</h1>
+      <p class="lead">Last updated 21 December 2026.</p>
+      <div class="prose legal__body">
+        <p>
+          This page covers this website, <a href="https://zort.shashwatdixit.com">Zort</a>, and the shared sign-in
+          that Zort uses. I, Shashwat Dixit, run all three as personal projects. I do not sell data, and none of them
+          show ads.
+        </p>
+
+        <h2>This website</h2>
+        <p>The site uses PostHog (United States) for analytics. The data goes through this domain first.</p>
+        <ul>
+          <li>
+            Until you answer the cookie banner, PostHog uses no cookies. It records page views, clicks, scroll depth,
+            page speed and errors. It removes your IP address before it stores a visit, so the visit has no location.
+          </li>
+          <li>
+            If you click "Allow", PostHog sets a cookie to recognise your next visit and keeps an approximate location
+            from your IP address. It also records your session: the page and where you click. It masks every form input.
+          </li>
+          <li>"No thanks" keeps PostHog cookieless. To change your answer, use "Cookie settings" at the bottom of the page.</li>
+        </ul>
+
+        <h2>Zort</h2>
+        <h3>Without an account</h3>
+        <ul>
+          <li>A board that you start without signing in stays in your browser. Nothing about it reaches the server until you share it.</li>
+          <li>When you open a shared board, the other people on it see the display name you choose and your cursor. Zort does not store them.</li>
+          <li>
+            Zort has no analytics and sets no cookies. Its landing page loads the Inter font from Google Fonts, so
+            Google receives your IP address and browser details when the font loads.
+          </li>
+        </ul>
+
+        <h3>With an account</h3>
+        <ul>
+          <li>
+            Sign-in uses Amazon Cognito in the AWS Mumbai region. Cognito stores your email address, your name if you
+            give one, and a hash of your password.
+          </li>
+          <li>
+            If you sign in with Google, Google sends Cognito your name, email address and Google account ID. Google's
+            sign-in screen names the app "Ocean Auth", the shared sign-in for my projects.
+          </li>
+          <li>
+            Zort's database stores its own ID for you, your email address, whether the address is verified, and when
+            you first signed in. It records which account shared each board.
+          </li>
+          <li>
+            Your browser keeps the sign-in for one tab only. Closing the tab ends it there. "Sign out" also ends the
+            sign-in on the shared sign-in page.
+          </li>
+        </ul>
+
+        <h3>Shared boards</h3>
+        <ul>
+          <li>
+            A shared board is stored on Zort's server on AWS in Mumbai: its title, prompt, components, labels and
+            connections. Anyone with the board's link can open and edit it.
+          </li>
+          <li>The server's database is backed up every night to a private Amazon S3 bucket in the same region. Each backup is deleted after 14 days.</li>
+          <li>The example board starts again after each session. Edits to it are not kept.</li>
+        </ul>
+
+        <h2>The shared sign-in</h2>
+        <p>
+          One account works for each of my projects that uses the shared sign-in. If you sign in with a password and
+          later with Google using the same verified email address, both sign-ins open the same account. A project gets
+          your account ID, email address and name, and nothing else from the sign-in.
+        </p>
+
+        <h2>Services that process this data</h2>
+        <ul>
+          <li>Amazon Web Services: the servers, Amazon Cognito and the backups, in Mumbai.</li>
+          <li>PostHog: analytics for this website, in the United States.</li>
+          <li>Google: Google sign-in, if you use it, and the font on Zort's landing page.</li>
+          <li>Cloudflare: DNS for these domains. Your visits do not pass through Cloudflare.</li>
+        </ul>
+
+        <h2>How long data is kept</h2>
+        <ul>
+          <li>Your account: until you ask me to delete it.</li>
+          <li>Shared boards: until I delete them, or until you ask me to. Backups that hold them expire within 14 days.</li>
+          <li>Analytics: for the period that PostHog's free plan keeps data.</li>
+        </ul>
+
+        <h2>Seeing, correcting or deleting your data</h2>
+        <p>
+          Email <a href="mailto:shashwatmain@gmail.com">shashwatmain@gmail.com</a> from the address on your account. I
+          will tell you what is stored, correct it, or delete it. Deleting your account removes your Cognito user and
+          your Zort record. Tell me whether to delete the boards you shared as well.
+        </p>
+
+        <h2>Changes</h2>
+        <p>When this page changes, the date at the top changes too.</p>
+      </div>
+    </div>
+  </article>
+</SiteLayout>
