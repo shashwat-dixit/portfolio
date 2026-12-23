@@ -219,6 +219,7 @@ export function buildRobotsTxt(siteUrl: string): string {
     "Applebot-Extended",
   ];
 
+  // llms.txt is named in a comment: "LLMs-Txt:" is not a robots.txt directive, and Lighthouse fails the file for it.
   const lines = [
     "# Allow search and AI crawlers. Markdown copies live at *.md, /llms.txt, and /llms-full.txt.",
     "User-agent: *",
@@ -233,7 +234,6 @@ export function buildRobotsTxt(siteUrl: string): string {
   }
 
   lines.push(`Sitemap: ${origin}/sitemap.xml`);
-  lines.push(`LLMs-Txt: ${origin}/llms.txt`);
   lines.push("");
   return lines.join("\n");
 }
