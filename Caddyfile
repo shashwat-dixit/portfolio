@@ -3,6 +3,9 @@
 }
 
 shashwatdixit.com {
+	# The Astro server does not compress. Responses that already have a Content-Encoding (PostHog) pass through.
+	encode zstd gzip
+
 	# PostHog, proxied through this domain so ad blockers do not drop events.
 	# Subpath routing from PostHog's Caddy guide (US region). Keep the path unusual: blockers match /ingest, /posthog.
 	handle_path /sd-relay/static* {

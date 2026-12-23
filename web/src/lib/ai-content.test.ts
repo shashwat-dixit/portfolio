@@ -149,7 +149,11 @@ slug: django-orm-query-optimization
     const body = buildRobotsTxt("https://shashwatdixit.com");
     assert.match(body, /User-agent: GPTBot/);
     assert.match(body, /Allow: \//);
-    assert.match(body, /LLMs-Txt: https:\/\/shashwatdixit\.com\/llms\.txt/);
+    assert.match(body, /^# .*\/llms\.txt/m);
+    // Any other directive makes Lighthouse report "robots.txt is not valid".
+    for (const line of body.split("\n").filter((l) => l && !l.startsWith("#"))) {
+      assert.match(line, /^(User-agent|Allow|Sitemap): /);
+    }
     assert.match(body, /Sitemap: https:\/\/shashwatdixit\.com\/sitemap\.xml/);
   });
 

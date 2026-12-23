@@ -1,7 +1,9 @@
 ---
 import { DATA } from "@/data/resume";
+// A WebP copy of public/avatar.jpg. The JPEG stays for the share cards and JSON-LD.
+import photo from "@/assets/avatar.webp";
 
-const { now, about, avatarUrl, name } = DATA;
+const { now, about, name } = DATA;
 const { location, before, degree, research } = about;
 ---
 
@@ -23,7 +25,7 @@ const { location, before, degree, research } = about;
       <div class="cell cell--photo">
         <dt class="visually-hidden">Photo</dt>
         <dd class="photo" data-slot="portrait" data-alt={name}>
-          <img src={avatarUrl} alt={name} width="400" height="400" />
+          <img src={photo.src} alt={name} width={photo.width} height={photo.height} />
         </dd>
       </div>
       <div class="cell cell--fact">
